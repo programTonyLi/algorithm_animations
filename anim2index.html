@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DBSCAN: Density-Reachable and Density-Connected</title>
+<style>
+:root{--bg:#0a0f1c;--fg:#e8f4ff;--cy:#5ee7ff;--go:#ffc24b;--rd:#ff5c6c;--gr:#66758c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Segoe UI","Helvetica Neue","Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:12px}
+#wrap{width:100%;max-width:1100px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{font-size:clamp(18px,2.6vw,28px);margin:4px 0 8px;font-weight:700}
+svg{width:100%;height:auto;background:radial-gradient(circle at 40% 50%,#102038,#0a0f1c 70%);border:1px solid #1d3350;border-radius:10px}
+#cap{min-height:110px;padding:10px 4px}
+#cap b{display:block;font-size:clamp(17px,2.4vw,26px);color:var(--cy);margin-bottom:4px}
+#cap span{font-size:clamp(14px,1.9vw,21px);line-height:1.6}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:#12263f;color:var(--fg);border:1px solid #2b4a70;border-radius:6px;padding:8px 16px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--cy)}button:focus-visible{outline:2px solid var(--cy)}
+#lang{flex:none;display:flex;padding:3px;gap:2px;border-color:var(--cy);border-radius:999px;margin-top:2px;font-weight:700;white-space:nowrap}
+#lang span{padding:5px 14px;border-radius:999px;color:var(--gr)}
+#lang span.on{background:var(--cy);color:#06202b}
+#dots{margin-left:auto;color:var(--gr);font-size:14px}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+</style></head><body><div id="wrap">
+<header><h1 id="h1"></h1><button id="lang" aria-label="Switch language / 切換語言" title="Switch language / 切換語言"><span id="le">English</span><span id="lz">中文</span></button></header>
+<svg id="s" viewBox="0 0 760 420" role="img">
+<defs>
+<marker id="mg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffc24b"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5c6c"/></marker>
+</defs>
+<g id="ov"></g><g id="pt"></g></svg>
+<div id="cap"></div>
+<div class="ctl"><button id="pv"></button><button id="nx"></button><button id="ap"></button><button id="rp"></button><span id="dots"></span></div>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i);
+const TX={
+en:{title:'DBSCAN: Density-Reachable and Density-Connected (Eps = 70, MinPts = 3)',doc:'DBSCAN: Density-Reachable and Density-Connected',toggle:'中文',pv:'Back',nx:'Next',ap:'Auto-play',pa:'Pause',rp:'Restart',nc:'\u2717 not a core point',cl:'Cluster',
+steps:[
+['1. Classify the points: which are core points?','A point whose Eps-neighborhood holds at least MinPts points (itself included) is a core point. P2–P7 are core points (filled). P1 and P8 have only 2 points in their neighborhood, so they are border points (hollow). N is noise (grey).'],
+['2. Directly density-reachable','If p is a core point and q lies inside p\u2019s Eps-neighborhood, then q is directly density-reachable from p. Example: P3 is a core point and P4 is inside its circle, so P3 → P4.'],
+['3. Density-reachable (a chain of steps)','If there is a chain p\u2081 → p\u2082 → … → p\u2099 where every step is directly density-reachable, then p\u2099 is density-reachable from p\u2081. Starting at P2, the chain passes through the core points and reaches P8.'],
+['4. Density-reachability is asymmetric','Every point in the middle of a chain must be a core point. P8 is a border point (only 2 points in its neighborhood), so it cannot extend the chain. P2 → P8 holds, but P8 → P2 does not.'],
+['5. Density-connected (symmetric)','If some core point o reaches both p and q by density-reachability, then p and q are density-connected. With o = P4, the chain reaches P1 on the left and P8 on the right, so P1 and P8 are density-connected.'],
+['6. A cluster = a maximal set of density-connected points','P1–P8 are all density-connected to each other, so they form one cluster. Points that belong to no cluster are noise (N).']]},
+zh:{title:'DBSCAN：密度可達 與 密度相連（Eps＝70，MinPts＝3）',doc:'DBSCAN：密度可達與密度相連',toggle:'English',pv:'上一步',nx:'下一步',ap:'自動播放',pa:'暫停',rp:'重播',nc:'\u2717 不是核心點',cl:'群',
+steps:[
+['① 先分類：誰是核心點？','Eps 鄰域內（含自己）點數 ≥ MinPts ＝ 核心點。P2～P7 是核心點（實心）；P1、P8 鄰域只有 2 點 ＝ 邊界點（空心）；N 是噪音（灰）。'],
+['② 直接密度可達','p 是核心點，且 q 落在 p 的 Eps 鄰域內 ⇒ q 自 p 直接密度可達。例：P3 是核心點，P4 在它的圈內，所以 P3 → P4。'],
+['③ 密度可達（鏈式傳遞）','存在一條鏈 p\u2081→p\u2082→…→p\u2099，每一步都是「直接密度可達」⇒ p\u2099 自 p\u2081 密度可達。P2 一路接力，最後可達 P8。'],
+['④ 密度可達不對稱','鏈的中間點必須都是核心點。P8 是邊界點（鄰域僅 2 點），無法再往外擴散，所以 P2→P8 成立，但 P8→P2 不成立。'],
+['⑤ 密度相連（對稱）','存在核心點 o，使 p 與 q 都自 o 密度可達 ⇒ p、q 密度相連。以 P4 為 o，向左可達 P1、向右可達 P8，所以 P1 與 P8 密度相連。'],
+['⑥ 一個群 ＝ 彼此密度相連的最大集合','P1～P8 互相密度相連，組成同一個群；不屬於任何群的點就是噪音（N）。']]}};
+let lang='en';try{const v=localStorage.getItem('dbscan-lang');if(v==='zh'||v==='en')lang=v}catch(e){}
+const P=[[130,240],[180,215],[235,225],[290,200],[345,215],[400,235],[455,220],[510,240],[640,110],[620,340],[250,350]];
+const eps=70,minPts=3;
+const nb=P.map(p=>P.map((q,j)=>j).filter(j=>Math.hypot(p[0]-P[j][0],p[1]-P[j][1])<=eps));
+const core=nb.map(n=>n.length>=minPts);
+const type=P.map((_,i)=>core[i]?'core':nb[i].some(j=>core[j])?'border':'noise');
+const el=(t,a,par)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);par.appendChild(e);return e};
+const ov=$('ov'),ptg=$('pt'),dots=[];
+P.forEach((p,i)=>{dots.push(el('circle',{cx:p[0],cy:p[1],r:10,stroke:'#66758c','stroke-width':2.5,fill:'#66758c'},ptg));
+ const t=el('text',{x:p[0],y:p[1]-18,'text-anchor':'middle',fill:'#9fb3cc','font-size':14},ptg);t.textContent=i<8?'P'+(i+1):'N'});
+function paint(mode){dots.forEach((d,i)=>{let f='#66758c',s='#66758c';
+ if(mode==='types'||mode==='clus'){if(type[i]==='core'){f=s='#5ee7ff'}else if(type[i]==='border'){f='#0a0f1c';s='#5ee7ff'}}
+ d.setAttribute('fill',f);d.setAttribute('stroke',s);d.style.filter=(f==='#5ee7ff')?'drop-shadow(0 0 6px #5ee7ff)':'none'})}
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+function ring(i,col){return el('circle',{cx:P[i][0],cy:P[i][1],r:eps,fill:col+'18',stroke:col,'stroke-width':2,'stroke-dasharray':'6 5',class:'pop'},ov)}
+function arrow(a,b,col,mk,delay,dash){later(()=>{const [x1,y1]=P[a],[x2,y2]=P[b],L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;
+ const l=el('line',{x1:x1+ux*12,y1:y1+uy*12,x2:x2-ux*14,y2:y2-uy*14,stroke:col,'stroke-width':3.5,'marker-end':'url(#'+mk+')'},ov);
+ const len=L-26;if(dash){l.setAttribute('stroke-dasharray','7 6')}else{l.style.strokeDasharray=len;l.style.strokeDashoffset=len;l.getBoundingClientRect();l.style.transition='stroke-dashoffset .5s linear';l.style.strokeDashoffset=0}},delay)}
+function mark(txt,x,y,col,delay){later(()=>{const t=el('text',{x,y,fill:col,'font-size':22,'font-weight':700,'text-anchor':'middle',class:'pop'},ov);t.textContent=txt},delay)}
+const G='#ffc24b',R='#ff5c6c',C='#5ee7ff';
+const steps=[
+{m:'types',run(){ring(3,C);mark('|N(P4)| = 3 ≥ 3',P[3][0],P[3][1]-86,C,300)}},
+{m:'types',run(){ring(2,G);arrow(2,3,G,'mg',500)}},
+{m:'types',run(){for(let i=1;i<7;i++){arrow(i,i+1,G,'mg',i*700-500)}}},
+{m:'types',run(){ring(7,R);arrow(7,6,R,'mr',500,true);mark(TX[lang].nc,P[7][0]+10,P[7][1]+100,R,900)}},
+{m:'types',run(){ring(3,R);[[3,2],[2,1],[1,0]].forEach((s,k)=>arrow(s[0],s[1],R,'mr',500+k*600));[[3,4],[4,5],[5,6],[6,7]].forEach((s,k)=>arrow(s[0],s[1],R,'mr',500+k*600));mark('o = P4',P[3][0],P[3][1]+50,R,300)}},
+{m:'clus',run(){later(()=>{el('rect',{x:95,y:160,width:450,height:130,rx:60,fill:'none',stroke:C,'stroke-width':2.5,'stroke-dasharray':'8 6',class:'pop'},ov)},300);mark(TX[lang].cl,320,150,C,500);[8,9,10].forEach((i,k)=>mark('\u2717',P[i][0],P[i][1]+34,'#9fb3cc',700+k*200))}}
+];
+let cur=0,auto=null;
+function labels(){const T=TX[lang];document.documentElement.lang=lang==='zh'?'zh-Hant':'en';document.title=T.doc;
+ $('h1').textContent=T.title;$('le').classList.toggle('on',lang==='en');$('lz').classList.toggle('on',lang==='zh');$('s').setAttribute('aria-label',T.doc);
+ $('pv').textContent=T.pv;$('nx').textContent=T.nx;$('rp').textContent=T.rp;$('ap').textContent=auto?T.pa:T.ap}
+function go(i){cur=(i+steps.length)%steps.length;timers.forEach(clearTimeout);timers=[];ov.innerHTML='';const s=steps[cur],d=TX[lang].steps[cur];
+ paint(s.m);$('cap').innerHTML='<b>'+d[0]+'</b><span>'+d[1]+'</span>';$('dots').textContent=(cur+1)+' / '+steps.length;s.run()}
+$('nx').onclick=()=>go(cur+1);$('pv').onclick=()=>go(cur-1);$('rp').onclick=()=>go(0);
+$('ap').onclick=function(){if(auto){clearInterval(auto);auto=null}else{auto=setInterval(()=>go(cur+1),6500)}labels()};
+$('lang').onclick=()=>{lang=lang==='en'?'zh':'en';try{localStorage.setItem('dbscan-lang',lang)}catch(e){}labels();go(cur)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1)}if(e.key==='ArrowLeft')go(cur-1)});
+labels();go(0);
+</script></body></html>
