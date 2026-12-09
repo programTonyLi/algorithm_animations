@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 關｜鋼鐵人：方舟反應爐能量矩陣（DBSCAN）</title>
+<style>
+:root{--bg:#0b1118;--panel:#121b26;--line:#233446;--text:#e6eef6;--mute:#8aa0b4;--gold:#ffc83d;--red:#e5383b;--cyan:#4fd8ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#16283a,var(--bg));color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{font-size:1.5rem;margin:4px 0 2px;letter-spacing:.02em}
+h1 b{color:var(--red)}
+.sub{color:var(--mute);margin:0 0 12px;font-size:.98rem}
+.lang{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--mute);white-space:nowrap;margin-top:8px;cursor:pointer}
+.lang span.on{color:var(--text);font-weight:700}
+.lang input{appearance:none;-webkit-appearance:none;width:46px;height:24px;border-radius:12px;background:#1b2a3a;border:1px solid var(--line);position:relative;cursor:pointer;margin:0}
+.lang input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--gold);transition:left .15s}
+.lang input:checked::after{left:24px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+canvas{width:100%;height:auto;display:block;border-radius:6px;background:#080d13;cursor:crosshair;touch-action:none}
+.side{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.box h2{font-size:1rem;margin:0 0 8px;color:var(--gold)}
+label.sl{display:flex;justify-content:space-between;font-size:.92rem;margin-top:6px}
+label.sl b{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{background:#1b2a3a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font:inherit;font-size:.88rem;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#qOpts button:disabled{opacity:.5;cursor:default}
+.stat{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:.92rem}
+.stat div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.stars{font-size:1.6rem;letter-spacing:.15em;color:var(--gold);display:inline-block}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}.stars.pop{animation:pop .6s ease-out}
+.msg{min-height:3.2em;font-size:.93rem;color:var(--text)}
+.msg.boss{color:#ff8a8c}
+.legend{font-size:.88rem;color:var(--mute);display:grid;gap:3px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ring{background:transparent;border:2px solid var(--cyan)}
+.x{color:#6b7a89;font-weight:700;margin-right:6px}
+details summary{cursor:pointer;color:var(--cyan)}
+details p{margin:6px 0;font-size:.9rem;color:var(--mute)}
+.math{font-size:.85rem;color:var(--mute)}.math div{margin:3px 0}.math b{color:var(--text)}
+#kd{margin-top:6px;cursor:default;width:100%;height:auto}
+.hel{display:inline-block;width:34px;height:34px;vertical-align:-8px;margin-right:8px}.hel svg{width:100%;height:100%}
+.hud{display:flex;gap:10px;align-items:flex-start}.hud .hel{width:48px;height:48px;flex:none;margin:0}.hud small{color:var(--cyan);display:block;font-size:.75rem}
+.bi{display:inline-block;width:24px;height:24px;vertical-align:-7px;margin-right:6px}.bi svg{width:100%;height:100%}
+.tools{display:flex;gap:12px;align-items:center;margin-top:6px}.tools .lang{margin-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1><span class="hel"></span><span id="tTitle"></span></h1>
+      <p class="sub" id="tSub"></p>
+    </div>
+    <div class="tools"><button id="bSnd" type="button"></button><label class="lang"><span id="lz" class="on">中文</span><input type="checkbox" id="lg" aria-label="中文 / English"><span id="le">EN</span></label></div>
+  </div>
+  <div class="grid">
+    <div class="stage"><canvas id="cv" width="900" height="600"></canvas></div>
+    <div class="side">
+      <div class="box">
+        <h2 id="tCtl"></h2>
+        <label class="sl"><span id="tEps"></span><b id="vE">30</b></label>
+        <input id="eps" type="range" min="6" max="100" value="30">
+        <label class="sl"><span id="tMp"></span><b id="vM">3</b></label>
+        <input id="mp" type="range" min="2" max="12" value="3">
+        <div class="row">
+          <button id="bCircle"></button><button id="bClear"></button><button id="bNew"></button>
+        </div>
+      </div>
+      <div class="box">
+        <h2 id="tStat"></h2>
+        <div class="stat">
+          <div id="tsC"></div><div id="sC">0</div>
+          <div id="tsB"></div><div id="sB">0</div>
+          <div id="tsN"></div><div id="sN">0</div>
+          <div id="tsK"></div><div id="sK">0 / 3</div>
+          <div>Rand Index</div><div id="sR">0</div>
+        </div>
+        <div class="stars" id="stars">☆☆☆</div>
+        <div class="hud"><span class="hel"></span><div><small id="tJ"></small><div class="msg" id="msg"></div></div></div>
+      </div>
+      <div class="box">
+        <h2 id="tQ"></h2>
+        <div class="row" style="margin-top:0"><button id="qA"></button><button id="qB"></button></div>
+        <div id="qText" class="msg"></div>
+        <div id="qOpts" class="row"></div>
+        <div id="qScore" class="sub" style="margin:6px 0 0"></div>
+      </div>
+      <div class="box">
+        <h2 id="tTh"></h2>
+        <div class="math" id="theory"></div>
+        <canvas id="kd" width="900" height="390"></canvas>
+      </div>
+      <div class="box">
+        <h2 id="tLeg"></h2>
+        <div class="legend">
+          <div id="tL1"></div><div id="tL2"></div><div id="tL3"></div><div id="tL4"></div><div id="tL5"></div>
+        </div>
+      </div>
+      <div class="box">
+        <details><summary id="tHint"></summary><p id="tH1"></p><p id="tH2"></p></details>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const W=900,H=600,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let lang='zh';const T=(z,e)=>lang==='zh'?z:e;
+const PAL=['#ff4d5a','#c58cff','#7dff9b','#4fd8ff','#ff9f43','#f6e05e'];
+let pts=[],seed=7,eps=30,minPts=3,showCircle=false,res=null,hover=-1,ign=null,timer=null;
+let Q=null,sc=[0,0],tc=0,whipOn=false,bossHp=100,fx=null,cleared=false;
+const msgDefault=()=>'';let msgFn=msgDefault,qFn=()=>T('出題後，點的身分會隱藏，請用 ε 與 MinPts 自行推導。','After you pick a question, the dots\' types are hidden. Work it out from ε and MinPts.');
+const S={
+tTitle:['第 2 關｜<b>鋼鐵人</b>：方舟反應爐能量矩陣','Level 2 | <b>Iron Man</b>: Arc Reactor Energy Grid'],
+tSub:['任務：拉右邊兩個滑桿（Eps 和 MinPts），讓電腦把這些點分成 3 團。小心白色的電鞭：滑桿拉太大，它會把兩團黏在一起。點一下金邊的點，可以看到能量怎麼一個傳一個。','Mission: drag the two sliders (Eps and MinPts) so the computer splits the dots into 3 groups. Watch the white whip: if the sliders are too big, it glues two groups together. Click a gold-ringed dot to see energy pass from one dot to the next.'],
+tCtl:['反應爐控制','Reactor controls'],
+tEps:['鄰域半徑 Eps','Neighborhood radius Eps'],
+tMp:['最少鄰居數 MinPts（含自己）','Min neighbors MinPts (incl. itself)'],
+bClear:['清除點燃','Clear ignition'],bNew:['換一組戰場','New battlefield'],
+tStat:['戰況','Status'],
+tsC:['核心點（Core）','Core points'],tsB:['邊界點（Border）','Border points'],tsN:['雜訊（Noise）','Noise'],tsK:['能量網（Cluster）數','Energy grids (clusters)'],
+tJ:['J.A.R.V.I.S. 戰況回報','J.A.R.V.I.S. status report'],
+tQ:['理論挑戰（先推導，再作答）','Theory challenge (derive first, then answer)'],
+qA:['判定題：圖上的 p 是什麼點？','Classify: what is the p on the map?'],qB:['可達性題：圖上的 p 與 q','Reachability: p and q on the map'],
+tTh:['形式化定義（隨參數即時驗算）','Formal definitions (live with your parameters)'],
+tLeg:['圖例','Legend'],
+tL1:['<span class="bi" style="width:16px;height:16px;vertical-align:-3px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#080d13" stroke="#ffc83d" stroke-width="2"/><path d="M10 5l4.5 7.8h-9z" fill="#4fd8ff"/></svg></span>核心點：Eps 內鄰居 ≥ MinPts，會擴散連鎖','<span class="bi" style="width:16px;height:16px;vertical-align:-3px"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="#080d13" stroke="#ffc83d" stroke-width="2"/><path d="M10 5l4.5 7.8h-9z" fill="#4fd8ff"/></svg></span>Core: ≥ MinPts neighbors within Eps; spreads the chain'],
+tL2:['<span class="bi" style="width:16px;height:16px;vertical-align:-3px"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z" fill="#080d13" stroke="#4fd8ff" stroke-width="2"/></svg></span>邊界點：自己不夠密，但在某核心點的 Eps 內','<span class="bi" style="width:16px;height:16px;vertical-align:-3px"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z" fill="#080d13" stroke="#4fd8ff" stroke-width="2"/></svg></span>Border: not dense itself, but within Eps of a core point'],
+tL3:['<span class="x">×</span>雜訊：無法被任何核心點到達','<span class="x">×</span>Noise: no core point can reach it'],
+tL4:['顏色 = 不同的能量網；點燃時亮線 = 密度可達的連鎖路徑','Color = energy grid; bright lines when ignited = the density-reachable chain'],
+tHint:['教學提示','Hints'],
+tH1:['直接可達：q 在核心點 p 的 Eps 內。密度可達：沿著一串核心點接力可到達。密度相連：兩點都能被同一個核心點到達。','Directly reachable: q lies within Eps of core point p. Density-reachable: reachable through a relay of core points. Density-connected: both points can be reached from one core point.'],
+tH2:['邊界點可以被到達，但不會繼續傳遞，所以電鞭要有夠密的核心點串成橋才接得通。想想看：Eps 調到多大，電鞭會開始接通？此時再提高 MinPts 能不能把它切斷？','A border point can be reached but does not pass the chain on, so the whip connects only if its points are dense enough to be core. Think: how large must Eps be before the whip connects? Can raising MinPts then cut it?']
+};
+const LA={C:['核心點','Core point'],B:['邊界點','Border point'],N:['雜訊','Noise']};
+const LB={both:['p⇝q 且 q⇝p（互相可達）','p⇝q and q⇝p (mutually reachable)'],pq:['只有 p⇝q','Only p⇝q'],qp:['只有 q⇝p','Only q⇝p'],conn:['互不可達，但密度相連','Not reachable either way, but density-connected'],none:['既不可達，也不密度相連','Neither reachable nor density-connected']};
+const lbl=D=>k=>D[k][lang==='zh'?0:1];
+
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){return Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())}
+function build(s){
+  const r=rng(s),P=[];
+  const add=(x,y,g)=>P.push({x:Math.min(W-8,Math.max(8,x)),y:Math.min(H-8,Math.max(8,y)),g});
+  for(let i=0;i<80;i++){const a=Math.PI*(0.15+0.75*r());add(220+115*Math.cos(a)+gauss(r)*7,250-115*Math.sin(a)*0.9+gauss(r)*7+40,0)}
+  for(let i=0;i<70;i++)add(670+gauss(r)*20,170+gauss(r)*20,1);
+  for(let i=0;i<75;i++){const t=r();add(110+t*620,500-Math.sin(t*5)*38+gauss(r)*5,2)}
+  for(let i=0;i<10;i++){const t=(i+.5)/10;add(335+t*270+gauss(r)*3,215-t*30+gauss(r)*4,-1)}
+  for(let i=0;i<30;i++)add(r()*W,r()*H,-1);
+  return P;
+}
+function dbscan(){
+  const n=pts.length,e2=eps*eps,nb=[],lab=new Array(n).fill(-2),type=new Array(n).fill('N');
+  for(let i=0;i<n;i++){nb[i]=[];for(let j=0;j<n;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;if(dx*dx+dy*dy<=e2)nb[i].push(j)}}
+  const core=nb.map(a=>a.length>=minPts);let k=0;
+  for(let i=0;i<n;i++){
+    if(lab[i]!==-2||!core[i])continue;
+    const q=[i];lab[i]=k;
+    while(q.length){const p=q.pop();if(!core[p])continue;for(const j of nb[p]){if(lab[j]===-2){lab[j]=k;q.push(j)}}}
+    k++;
+  }
+  for(let i=0;i<n;i++){if(lab[i]===-2)lab[i]=-1;type[i]=core[i]?'C':(lab[i]>=0?'B':'N')}
+  return{nb,core,lab,type,k};
+}
+function rand(){
+  const n=pts.length;let same=0,tot=0;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){if((pts[i].g===pts[j].g)===(res.lab[i]===res.lab[j]))same++;tot++}
+  return same/tot;
+}
+function setMsg(f,boss){msgFn=f;$('msg').className='msg'+(boss?' boss':'');$('msg').textContent=f()}
+function setQ(f){qFn=f;$('qText').textContent=f()}
+
+function update(){
+  res=dbscan();ign=null;clearTimeout(timer);
+  if(Q){Q=null;$('qOpts').innerHTML='';setQ(()=>T('參數已變更，請重新出題。','Parameters changed. Please pick a new question.'))}
+  const c={C:0,B:0,N:0};res.type.forEach(t=>c[t]++);
+  const ri=rand();
+  $('sC').textContent=c.C;$('sB').textContent=c.B;$('sN').textContent=c.N;
+  $('sK').textContent=res.k+' / 3';$('sR').textContent=ri.toFixed(3);
+  const st=ri>=0.97?3:ri>=0.93?2:ri>=0.85?1:0;
+  $('stars').textContent='★'.repeat(st)+'☆'.repeat(3-st);
+  const la=new Set(),lb=new Set();
+  pts.forEach((p,i)=>{if(res.lab[i]>=0){if(p.g===0)la.add(res.lab[i]);if(p.g===1)lb.add(res.lab[i])}});
+  let merged=false;la.forEach(x=>{if(lb.has(x))merged=true});whipOn=merged;bossHp=merged?100:Math.round(100*Math.min(1,Math.max(0,(0.97-ri)/0.17)));
+  const clr=st===3&&!merged;
+  if(clr&&!cleared){cleared=true;const sr=$('stars');sr.classList.remove('pop');void sr.offsetWidth;sr.classList.add('pop');setTimeout(()=>{if(cleared&&res)playClear()},700)}
+  if(!clr){cleared=false;fx=null}
+  const K=res.k,NN=c.N,tot=pts.length;
+  if(merged)setMsg(()=>T('鞭狂：「電鞭接通了！」Eps 太大，兩個能量網被橋串在一起。改用較小的 Eps，再用 MinPts 把稀疏的橋切斷。','Whiplash: "The whip is connected!" Eps is too large, so a bridge joins two grids. Lower Eps, then raise MinPts to cut the sparse bridge.'),true);
+  else if(st===3)setMsg(()=>T('三組能量網獨立供電，電鞭被擊破！試著找出所有能達成 3 星的 (Eps, MinPts) 組合。','All three grids run independently and the whip is broken! Try to find every (Eps, MinPts) pair that earns 3 stars.'));
+  else if(K>3)setMsg(()=>T('能量網碎裂成 '+K+' 塊：Eps 偏小，核心點之間接不起來。','The grid broke into '+K+' pieces: Eps is too small to link the core points.'));
+  else if(NN>tot*0.4)setMsg(()=>T('太多節點被當成雜訊：Eps 偏小或 MinPts 偏大。','Too many dots are treated as noise: Eps is too small or MinPts too large.'));
+  else if(K<3)setMsg(()=>T('只找到 '+K+' 組能量網，還有網路沒有被啟動。','Only '+K+' grid(s) found; some are still not powered.'));
+  else setMsg(()=>T('接近了。看看雜訊與邊界點的歸屬是否合理。','Close. Check whether the noise and border points look right.'));
+  theory();draw();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(79,216,255,.05)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  const hide=Q&&!Q.done,shown=ign?new Set(ign.layers.slice(0,ign.shown).flat()):null;
+  drawWhip();
+  if(ign){
+    ctx.strokeStyle='rgba(255,200,61,.85)';ctx.lineWidth=1.6;ctx.shadowColor='#ffc83d';ctx.shadowBlur=8;
+    ign.edges.forEach(([a,b,l])=>{if(l<ign.shown){ctx.beginPath();ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y);ctx.stroke()}});
+    ctx.shadowBlur=0;
+  }
+  if(showCircle&&!hide){ctx.lineWidth=1;pts.forEach((p,i)=>{if(res.type[i]==='C'){ctx.strokeStyle='rgba(255,200,61,.10)';ctx.beginPath();ctx.arc(p.x,p.y,eps,0,6.283);ctx.stroke()}})}
+  if(hover>=0){const p=pts[hover];ctx.strokeStyle='#4fd8ff';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(p.x,p.y,eps,0,6.283);ctx.stroke();ctx.setLineDash([])}
+  pts.forEach((p,i)=>{
+    const t=res.type[i],l=res.lab[i],dim=shown&&!shown.has(i),isW=pts.length>234&&i>=225&&i<=234,wc=whipOn?'#ff4d5a':bossHp<=0?'#9aa7b4':'#ffffff';
+    if(hide){ctx.globalAlpha=1;ctx.fillStyle='#9fb3c8';ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,6.283);ctx.fill();return}
+    ctx.globalAlpha=dim?.28:1;
+    if(t==='N'){ctx.strokeStyle=isW?wc:'#6b7a89';ctx.lineWidth=isW?2.2:1.6;ctx.beginPath();ctx.moveTo(p.x-3,p.y-3);ctx.lineTo(p.x+3,p.y+3);ctx.moveTo(p.x+3,p.y-3);ctx.lineTo(p.x-3,p.y+3);ctx.stroke()}
+    else{
+      const col=isW?wc:PAL[l%PAL.length];
+      if(t==='C')reactor(p.x,p.y,6.5,col);
+      else hexa(p.x,p.y,5.5,col);
+    }
+  });
+  ctx.globalAlpha=1;drawHero();drawQ();drawFx();
+  if(hover>=0&&!hide){const n=res.nb[hover].length;ctx.fillStyle='#e6eef6';ctx.font='14px sans-serif';
+    const tx=Math.min(W-250,pts[hover].x+12),ty=Math.max(20,pts[hover].y-12),ty2=res.type[hover];
+    ctx.fillText(T('鄰居 '+n+'（需 ≥ '+minPts+'）→ ','Neighbors '+n+' (need ≥ '+minPts+') → ')+({C:T('核心','Core'),B:T('邊界','Border'),N:T('雜訊','Noise')})[ty2],tx,ty)}
+}
+
+function ignite(i){
+  clearTimeout(timer);
+  if(res.type[i]!=='C'){setMsg(()=>T('這顆不是核心點，點燃不了連鎖。請點金邊的核心點。','This dot is not a core point, so it cannot start a chain. Click a gold-ringed core point.'));ign=null;draw();return}
+  const seen=new Set([i]),layers=[[i]],edges=[];let front=[i],l=0;
+  while(front.length){const nx=[];for(const p of front){if(!res.core[p])continue;for(const j of res.nb[p]){if(!seen.has(j)){seen.add(j);nx.push(j);edges.push([p,j,l])}}}
+    if(nx.length)layers.push(nx);front=nx;l++}
+  ign={layers,edges,shown:1};
+  setMsg(()=>T('連鎖反應中…','Chain reaction in progress…'));
+  const step=()=>{ign.shown++;draw();
+    if(ign.shown<layers.length)timer=setTimeout(step,140);
+    else{const all=layers.flat(),nc=all.filter(x=>res.core[x]).length,nb=all.length-nc;
+      setMsg(()=>T('這次點燃共到達 '+all.length+' 個節點（核心 '+nc+'、邊界 '+nb+'）。這些點彼此「密度相連」。','This ignition reached '+all.length+' dots ('+nc+' core, '+nb+' border). They are all density-connected to each other.'))}};
+  timer=setTimeout(step,140);draw();
+}
+
+function path(s0,t){const par=new Map([[s0,-1]]),q=[s0];
+  while(q.length){const u=q.shift();if(u===t)break;if(!res.core[u])continue;for(const v of res.nb[u])if(!par.has(v)){par.set(v,u);q.push(v)}}
+  if(!par.has(t))return null;const r=[];for(let x=t;x!==-1;x=par.get(x))r.push(x);return r.reverse()}
+function cs(i){if(res.type[i]==='N')return new Set();if(res.core[i])return new Set([res.lab[i]]);return new Set(res.nb[i].filter(j=>res.core[j]).map(j=>res.lab[j]))}
+function truthB(p,q){const a=path(p,q),b=path(q,p);
+  if(a&&b)return['both',a,b];if(a)return['pq',a,null];if(b)return['qp',null,b];
+  const A=cs(p),B=cs(q);for(const x of A)if(B.has(x))return['conn',null,null];return['none',null,null]}
+const ch=a=>a.join(' → ')+T('（長度 ','（length ').replace('（','(')+(a.length-1)+')';
+function renderOpts(){const o=$('qOpts');o.innerHTML='';if(!Q)return;const D=Q.kind==='A'?LA:LB;
+  for(const k in D){const b=document.createElement('button');b.textContent=lbl(D)(k);b.disabled=!!Q.done;b.onclick=()=>answer(k);o.appendChild(b)}}
+function ask(kind){
+  const n=pts.length;tc++;let p,q=-1,tr=null;
+  if(kind==='A'){const w=['C','B','N'][tc%3];let t=0;do{p=Math.floor(Math.random()*n)}while(res.type[p]!==w&&++t<800);
+    Q={kind,p,q,truth:res.type[p]};
+    setQ(()=>T('判定題：圖上的紅圈 p 在目前的 ε、MinPts 下是什麼點？數數虛線圈內的鄰居（含自己）。','Classify: with the current ε and MinPts, what is the red-circled point p on the map? Count the neighbors inside the dashed circle (including itself).'))}
+  else{const w=['both','pq','qp','conn','none'][tc%5];let t=0;
+    do{p=Math.floor(Math.random()*n);const c=[];pts.forEach((o,j)=>{if(j!==p&&Math.hypot(o.x-pts[p].x,o.y-pts[p].y)<170)c.push(j)});
+      q=c.length?c[Math.floor(Math.random()*c.length)]:(p+1)%n;tr=truthB(p,q)}while(tr[0]!==w&&++t<800);
+    Q={kind,p,q,truth:tr[0],tr};
+    setQ(()=>T('可達性題：圖上的 p 與 q 之間，下列哪個陳述成立？（⇝ 表示密度可達）','Reachability: which statement holds between p and q on the map? (⇝ means density-reachable)'))}
+  renderOpts();draw();
+}
+function expl(){
+  const m=minPts;
+  if(Q.kind==='A'){const nn=res.nb[Q.p].length,cn=res.nb[Q.p].filter(j=>res.core[j]&&j!==Q.p).length,h='|N_ε(p)|='+nn+T('，MinPts=','; MinPts=')+m+'。';
+    return Q.truth==='C'?h+T(nn+' ≥ '+m+'，滿足核心條件。',nn+' ≥ '+m+', so p meets the core condition.')
+     :Q.truth==='B'?h+T(nn+' < '+m+'，不是核心；但 N_ε(p) 內有 '+cn+' 個核心點，圖上的 p 被它們直接密度可達，所以是邊界點。',nn+' < '+m+', so p is not core; but N_ε(p) contains '+cn+' core point(s) that directly reach p, so p is a border point.')
+     :h+T(nn+' < '+m+'，且 N_ε(p) 內沒有核心點，沒有任何鏈能到達圖上的 p，所以是雜訊。',nn+' < '+m+' and N_ε(p) has no core point, so no chain reaches p: p is noise.')}
+  const[t,a,b]=Q.tr;
+  return t==='both'?T('p⇝q：'+ch(a)+'；q⇝p：'+ch(b)+'。鏈上除終點外都是核心點，所以兩個方向都成立。','p⇝q: '+ch(a)+'; q⇝p: '+ch(b)+'. Every dot on the chain except the endpoint is core, so both directions hold.')
+   :t==='pq'?T('p⇝q：'+ch(a)+'。圖上的 q 是邊界點（|N_ε(q)|<MinPts）不能向外傳遞，所以 q⇝p 不成立。密度可達不具對稱性。','p⇝q: '+ch(a)+'. q is a border point (|N_ε(q)| < MinPts) and cannot pass the chain on, so q⇝p fails. Density-reachability is not symmetric.')
+   :t==='qp'?T('q⇝p：'+ch(b)+'。圖上的 p 是邊界點不能向外傳遞，所以 p⇝q 不成立。密度可達不具對稱性。','q⇝p: '+ch(b)+'. p is a border point and cannot pass the chain on, so p⇝q fails. Density-reachability is not symmetric.')
+   :t==='conn'?T('圖上的 p、q 可被同一個核心點 o 到達，所以密度相連；但兩者都不能向外傳遞，彼此不可達。密度相連 ≠ 密度可達。','Both p and q can be reached from the same core point o, so they are density-connected; but neither can pass the chain on, so neither reaches the other. Density-connected ≠ density-reachable.')
+   :T('不存在能同時到達圖上 p 與 q 的核心點：它們屬於不同群，或其中之一是雜訊。','No core point reaches both p and q: they are in different grids, or one of them is noise.');
+}
+function answer(key){
+  if(!Q||Q.done)return;const ok=key===Q.truth;sc[1]++;if(ok)sc[0]++;Q.done=true;
+  if(Q.kind==='B'){Q.pa=Q.tr[1];Q.pb=Q.tr[2]}
+  const D=Q.kind==='A'?LA:LB,tk=Q.truth;
+  setQ(()=>(ok?T('✔ 正確。','✔ Correct. '):T('✘ 正解：','✘ Answer: ')+lbl(D)(tk)+'。 ')+expl());
+  renderOpts();$('qScore').textContent=T('答對 ','Correct ')+sc[0]+' / '+sc[1];draw();
+}
+function drawQ(){if(!Q)return;
+  const mk=(i,t)=>{const o=pts[i];ctx.strokeStyle='#ff4d5a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(o.x,o.y,10,0,6.283);ctx.stroke();ctx.fillStyle='#ff4d5a';ctx.font='bold 16px sans-serif';ctx.fillText(t,o.x+12,o.y-10)};
+  [Q.pa,Q.pb].forEach((a,k)=>{if(Q.done&&a){ctx.strokeStyle=k?'#4fd8ff':'#ffc83d';ctx.lineWidth=3;ctx.beginPath();a.forEach((i,j)=>j?ctx.lineTo(pts[i].x,pts[i].y):ctx.moveTo(pts[i].x,pts[i].y));ctx.stroke()}});
+  if(Q.kind==='A'){ctx.strokeStyle='rgba(255,77,90,.8)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(pts[Q.p].x,pts[Q.p].y,eps,0,6.283);ctx.stroke();ctx.setLineDash([])}
+  mk(Q.p,'p');if(Q.q>=0)mk(Q.q,'q')}
+
+function theory(){
+  const n=pts.length,k=minPts-1,e2=eps*eps;
+  const kd=pts.map(p=>pts.map(o=>(o.x-p.x)**2+(o.y-p.y)**2).sort((a,b)=>a-b)[Math.min(k,n-1)]);
+  const nc=kd.filter(d=>d<=e2).length,cc=res.type.filter(t=>t==='C').length;
+  $('theory').innerHTML='<div>N<sub>ε</sub>(p) = {q∈D | dist(p,q) ≤ ε}</div>'
+   +'<div><b>'+T('核心','Core')+'</b>：|N<sub>ε</sub>(p)| ≥ MinPts</div>'
+   +'<div><b>'+T('直接可達','Directly reachable')+'</b> p→q：'+T('p 為核心 ∧ q∈N<sub>ε</sub>(p)（不對稱）','p is core ∧ q∈N<sub>ε</sub>(p) (asymmetric)')+'</div>'
+   +'<div><b>'+T('密度可達','Density-reachable')+'</b> p⇝q：'+T('直接可達的遞移閉包','transitive closure of direct reachability')+'</div>'
+   +'<div><b>'+T('密度相連','Density-connected')+'</b>：∃o，o⇝p ∧ o⇝q '+T('（對稱）','(symmetric)')+'</div>'
+   +'<div><b>'+T('群集','Cluster')+'</b>：'+T('極大性（可達者必在同群）＋連通性（群內兩兩密度相連）','maximality (anything reachable stays in) + connectivity (any two members are density-connected)')+'</div>'
+   +'<div><b>'+T('k-距離定理','k-distance theorem')+'</b>（k=MinPts−1='+k+'）：#{p | d<sub>k</sub>(p) ≤ ε} = '+nc+T('，核心點數 = ',', core count = ')+cc+' '+(nc===cc?T('✓ 相等','✓ equal'):'✗')+'</div>';
+  const c=$('kd').getContext('2d'),W2=300,H2=130,ym=120,L=30,R=8,Tp=18,B=24;c.setTransform(3,0,0,3,0,0);c.clearRect(0,0,W2,H2);
+  const sv=kd.map(Math.sqrt).sort((a,b)=>a-b),X=i=>L+i/(n-1)*(W2-L-R),Y=v=>H2-B-Math.min(v,ym)/ym*(H2-B-Tp);
+  c.font='9px sans-serif';c.textAlign='right';c.fillStyle='#8aa0b4';c.strokeStyle='#233446';c.lineWidth=.6;
+  for(const v of [0,40,80,120]){c.beginPath();c.moveTo(L,Y(v));c.lineTo(W2-R,Y(v));c.stroke();c.fillText(v,L-3,Y(v)+3)}
+  c.textAlign='left';
+  c.strokeStyle='#4fd8ff';c.lineWidth=1.6;c.beginPath();sv.forEach((v,i)=>i?c.lineTo(X(i),Y(v)):c.moveTo(X(i),Y(v)));c.stroke();
+  c.strokeStyle='#ffc83d';c.lineWidth=1;c.setLineDash([4,3]);c.beginPath();c.moveTo(L,Y(eps));c.lineTo(W2-R,Y(eps));c.moveTo(X(nc),Y(eps));c.lineTo(X(nc),H2-B);c.stroke();c.setLineDash([]);
+  c.fillStyle='#ffc83d';c.fillText('ε = '+eps,L+4,Math.max(Tp+8,Y(eps)-3));
+  c.fillStyle='#e6eef6';c.font='10px sans-serif';c.fillText(T('k-距離圖：d'+k+'(p)，由小到大排序','k-distance plot: d'+k+'(p), sorted ascending'),L,11);
+  c.fillStyle='#8aa0b4';c.font='9px sans-serif';c.fillText(T('點的排序（右側急遽上升處＝膝點）','Points sorted (knee = sharp rise on the right)'),L,H2-8);
+  c.save();c.translate(8,H2/2+8);c.rotate(-Math.PI/2);c.fillText(T('第 '+k+' 近鄰距離',k+'-th neighbor distance'),0,0);c.restore();
+}
+
+const HEL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><path d="M32 3C18 3 9 13 9 28v14c0 8 6 16 14 18l5 2h8l5-2c8-2 14-10 14-18V28C55 13 46 3 32 3z" fill="#c1272d" stroke="#6e0f14" stroke-width="2"/><path d="M15 27h34v15c0 6-5 12-12 14h-10c-7-2-12-8-12-14z" fill="#ffc83d" stroke="#8a6a00" stroke-width="1.5"/><path d="M18 32l12 2v5l-12-2zM46 32l-12 2v5l12-2z" fill="#e8fbff"/><path d="M27 48h10M32 40v5" stroke="#8a6a00" stroke-width="2" stroke-linecap="round"/></svg>`;
+document.querySelectorAll('.hel').forEach(e=>e.innerHTML=HEL);
+const BOSS=a=>{const g=a===2?'#6b7a89':a?'#ff4d5a':'#ffffff';return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"><path d="M3 18l9 7-7 3 9 9M61 18l-9 7 7 3-9 9" stroke="${g}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M10 32C8 13 21 4 32 4s24 9 22 28c0 4-2 8-4 10H14c-2-2-4-6-4-10z" fill="#1b1424"/><ellipse cx="32" cy="36" rx="16" ry="19" fill="#b98f74"/><path d="M16 38c0 14 8 21 16 21s16-7 16-21c-4 6-10 8-16 8s-12-2-16-8z" fill="#241a2e"/><path d="M17 27l15 7M47 27l-15 7" stroke="#0d0a12" stroke-width="3.5" stroke-linecap="round"/>${a===2?'<path d="M19 32l9 7M28 32l-9 7M36 32l9 7M45 32l-9 7" stroke="#cfd8e0" stroke-width="2.5" stroke-linecap="round"/><path d="M24 52q4-4 8 0t8 0" stroke="#7a6580" stroke-width="2.2" fill="none" stroke-linecap="round"/>':`<path d="M19 32l10 4v3l-10-2zM45 32l-10 4v3l10-2z" fill="${g}"/>`+(a?'<path d="M23 49q9 7 18 0z" fill="#f4eee8" stroke="#6b5470" stroke-width="1.5"/>':'<path d="M26 50h12" stroke="#7a6580" stroke-width="2.5" stroke-linecap="round"/>')}</svg>`};
+S.tL5=['<span class="bi">'+BOSS(false)+'</span>反派 BOSS：鞭狂 Whiplash。他的電鞭橋會把兩個能量網黏在一起，別讓它接通。白色的點就是他的電鞭。血條隨 Rand Index 下降，拿到 3 星就能擊倒他。','<span class="bi">'+BOSS(false)+'</span>BOSS: Whiplash. His whip bridge glues two grids together. Don\'t let it connect. The white dots are his whip. His HP bar drops as your Rand Index rises; 3 stars knocks him out.'];
+const BI=[BOSS(0),BOSS(1),BOSS(2)].map(v=>{const i=new Image();i.onload=()=>{if(res)draw()};i.src='data:image/svg+xml;utf8,'+encodeURIComponent(v);return i});
+const HIMG=new Image();HIMG.onload=()=>{if(res)draw()};HIMG.src='data:image/svg+xml;utf8,'+encodeURIComponent(HEL);
+function drawWhip(){
+  if(pts.length<235)return;const col=whipOn?'#ff4d5a':bossHp<=0?'#6b7a89':'#ffffff';
+  ctx.strokeStyle=col;ctx.lineWidth=whipOn?2.5:1.2;ctx.shadowColor=col;ctx.shadowBlur=whipOn?14:4;ctx.globalAlpha=whipOn?1:.7;
+  ctx.beginPath();for(let i=225;i<=234;i++){const p=pts[i],o=i%2?-7:7;i===225?ctx.moveTo(p.x,p.y+o):ctx.lineTo(p.x,p.y+o)}ctx.stroke();
+  ctx.shadowBlur=0;ctx.globalAlpha=1;const m=pts[229];ctx.fillStyle=col;ctx.font='bold 14px sans-serif';
+  ctx.fillText('⚡ '+T('鞭狂 Whiplash','Whiplash')+(whipOn?T('：電鞭接通！',': whip connected!'):''),Math.min(W-250,m.x-60),m.y-12);
+  const im=BI[whipOn?1:bossHp<=0?2:0],fx=m.x,fy=Math.max(34,m.y-82);
+  if(im.complete){ctx.shadowColor=col;ctx.shadowBlur=whipOn?22:10;ctx.drawImage(im,fx-30,fy-30,60,60);ctx.shadowBlur=0}
+  ctx.fillStyle=whipOn?'#ff4d5a':bossHp<=0?'#4b5866':'#e6eef6';ctx.beginPath();ctx.roundRect?ctx.roundRect(fx-30,fy+25,60,16,8):ctx.rect(fx-30,fy+25,60,16);ctx.fill();
+  ctx.fillStyle=(whipOn||bossHp<=0)?'#fff':'#0b1118';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(bossHp<=0&&!whipOn?'K.O.':T("反派 BOSS","BOSS"),fx,fy+37);
+  ctx.fillStyle='#1b2a3a';ctx.fillRect(fx-30,fy+45,60,7);ctx.fillStyle=whipOn?'#ff4d5a':'#ff9f43';ctx.fillRect(fx-30,fy+45,60*bossHp/100,7);
+  ctx.strokeStyle='#8aa0b4';ctx.lineWidth=1;ctx.strokeRect(fx-30,fy+45,60,7);
+  ctx.fillStyle='#e6eef6';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText('HP '+bossHp+'%',fx+35,fy+52);ctx.textAlign='start'}
+function reactor(x,y,r,col){
+  ctx.save();ctx.shadowColor=col;ctx.shadowBlur=7;ctx.fillStyle='#080d13';ctx.strokeStyle='#ffc83d';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+  ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2+i*2.0944,px=x+Math.cos(a)*r*.62,py=y+Math.sin(a)*r*.62;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,1,0,6.283);ctx.fill();ctx.restore()}
+function hexa(x,y,r,col){ctx.fillStyle='#080d13';ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+Math.PI/6,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.fill();ctx.stroke()}
+function bigReactor(x,y){ctx.save();ctx.shadowColor='#4fd8ff';ctx.shadowBlur=18;ctx.strokeStyle='#4fd8ff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(x,y,24,0,6.283);ctx.stroke();ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,16,0,6.283);ctx.stroke();
+  for(let i=0;i<10;i++){const a=i*6.283/10;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*16,y+Math.sin(a)*16);ctx.lineTo(x+Math.cos(a)*24,y+Math.sin(a)*24);ctx.stroke()}
+  ctx.fillStyle='rgba(79,216,255,.35)';ctx.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2+i*2.0944,px=x+Math.cos(a)*11,py=y+Math.sin(a)*11;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle='#e8fbff';ctx.beginPath();ctx.arc(x,y,3,0,6.283);ctx.fill();ctx.restore()}
+function drawHero(){
+  const s=ign?pts[ign.layers[0][0]]:null;
+  if(s)bigReactor(s.x,s.y);
+  const x=s?Math.min(W-24,s.x+38):44,y=s?Math.max(24,s.y-42):42;
+  if(HIMG.complete){ctx.shadowColor='#4fd8ff';ctx.shadowBlur=14;ctx.drawImage(HIMG,x-20,y-20,40,40);ctx.shadowBlur=0}
+  ctx.fillStyle='#8aa0b4';ctx.font='12px sans-serif';if(!s)ctx.fillText('Iron Man',x+26,y+4)}
+
+let AC=null,soundOn=true;
+function unlock(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
+function tone(f,t0,d,type,g){const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);v.gain.setValueAtTime(.0001,t0);v.gain.exponentialRampToValueAtTime(g,t0+.02);v.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(v);v.connect(AC.destination);o.start(t0);o.stop(t0+d+.05)}
+function sfx(){
+  if(!soundOn||!AC||AC.state!=='running')return;const t=AC.currentTime+.05;
+  const o=AC.createOscillator(),v=AC.createGain();o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(1400,t+.65);
+  v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.1,t+.3);v.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+.75);
+  const k=AC.createOscillator(),kv=AC.createGain();k.type='sine';k.frequency.setValueAtTime(160,t+.65);k.frequency.exponentialRampToValueAtTime(40,t+1);
+  kv.gain.setValueAtTime(.0001,t+.65);kv.gain.exponentialRampToValueAtTime(.4,t+.67);kv.gain.exponentialRampToValueAtTime(.0001,t+1.1);k.connect(kv);kv.connect(AC.destination);k.start(t+.65);k.stop(t+1.15);
+  [523.25,659.25,783.99,1046.5,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,t+.8+i*.16,.28,'triangle',.18));
+  [523.25,659.25,783.99,1046.5].forEach(f=>tone(f,t+1.95,1,'triangle',.12));
+  tone(130.81,t+.8,.5,'square',.05);tone(196,t+1.3,.5,'square',.05);tone(130.81,t+1.95,1,'square',.06)}
+function playClear(){sfx();
+  fx={t0:performance.now()};
+  const loop=()=>{if(!fx)return;if(performance.now()-fx.t0>2600){fx=null;draw();return}draw();requestAnimationFrame(loop)};
+  requestAnimationFrame(loop)}
+function drawFx(){
+  if(!fx||pts.length<235)return;const t=performance.now()-fx.t0,m=pts[229],bx=m.x,by=Math.max(34,m.y-82);
+  if(t<700){const u=t/700;ctx.strokeStyle='rgba(255,200,61,'+(1-u*.3)+')';ctx.lineWidth=3+6*u;ctx.shadowColor='#4fd8ff';ctx.shadowBlur=20;ctx.beginPath();ctx.moveTo(44,42);ctx.lineTo(44+(bx-44)*u,42+(by-42)*u);ctx.stroke();ctx.shadowBlur=0}
+  if(t>=650){const u=Math.min(1,(t-650)/1300);
+    ctx.strokeStyle='rgba(255,255,255,'+(1-u)+')';ctx.lineWidth=4*(1-u)+1;ctx.beginPath();ctx.arc(bx,by,10+140*u,0,6.283);ctx.stroke();
+    for(let i=0;i<28;i++){const a=i/28*6.283+(i%3)*.2,r=(50+(i*37)%90)*u;ctx.globalAlpha=1-u;ctx.fillStyle=['#ffc83d','#4fd8ff','#ffffff'][i%3];ctx.beginPath();ctx.arc(bx+Math.cos(a)*r,by+Math.sin(a)*r,3,0,6.283);ctx.fill()}
+    ctx.globalAlpha=1}
+  if(t>=500){const u=Math.min(1,(t-500)/350),fade=t>2200?1-(t-2200)/400:1;
+    ctx.save();ctx.globalAlpha=Math.max(0,fade)*u;ctx.textAlign='center';ctx.font='bold '+(40*(.6+.4*u))+'px sans-serif';ctx.shadowColor='#ffc83d';ctx.shadowBlur=24;ctx.fillStyle='#ffc83d';ctx.fillText('STAGE CLEAR!',W/2,H/2+10);
+    ctx.shadowBlur=0;ctx.font='bold 20px sans-serif';ctx.fillStyle='#e6eef6';ctx.fillText(T('通關！鞭狂被擊倒了','Whiplash is down!'),W/2,H/2+44);ctx.restore()}
+}
+function applyLang(){
+  document.documentElement.lang=lang==='zh'?'zh-Hant':'en';
+  document.title=T('第 2 關｜鋼鐵人：方舟反應爐能量矩陣（DBSCAN）','Level 2 | Iron Man: Arc Reactor Energy Grid (DBSCAN)');
+  for(const id in S)$(id).innerHTML=S[id][lang==='zh'?0:1];
+  $('bSnd').textContent=soundOn?'🔊':'🔇';$('bSnd').title=T('通關配樂：開／關','Clear music: on / off');$('bSnd').setAttribute('aria-label',$('bSnd').title);
+  $('bCircle').textContent=T('顯示 Eps 圈：','Show Eps circles: ')+(showCircle?T('開','On'):T('關','Off'));
+  $('lz').className=lang==='zh'?'on':'';$('le').className=lang==='en'?'on':'';
+  $('msg').textContent=msgFn();$('qText').textContent=qFn();
+  $('qScore').textContent=T('答對 ','Correct ')+sc[0]+' / '+sc[1];
+  renderOpts();if(res){theory();draw()}
+}
+
+function pos(e){const r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:(t.clientX-r.left)*W/r.width,y:(t.clientY-r.top)*H/r.height}}
+function nearest(m,maxd){let b=-1,bd=maxd*maxd;pts.forEach((p,i)=>{const d=(p.x-m.x)**2+(p.y-m.y)**2;if(d<bd){bd=d;b=i}});return b}
+cv.addEventListener('mousemove',e=>{const h=nearest(pos(e),14);if(h!==hover){hover=h;draw()}});
+cv.addEventListener('mouseleave',()=>{hover=-1;draw()});
+cv.addEventListener('click',e=>{const i=nearest(pos(e),16);if(i>=0&&!(Q&&!Q.done))ignite(i)});
+$('eps').oninput=e=>{eps=+e.target.value;$('vE').textContent=eps;update()};
+$('mp').oninput=e=>{minPts=+e.target.value;$('vM').textContent=minPts;update()};
+$('bCircle').onclick=()=>{showCircle=!showCircle;applyLang()};
+$('bClear').onclick=()=>{clearTimeout(timer);ign=null;update()};
+$('bNew').onclick=()=>{cleared=false;seed=Math.floor(Math.random()*99999)+1;pts=build(seed);update()};
+$('bSnd').onclick=()=>{soundOn=!soundOn;unlock();applyLang()};
+$('qA').onclick=()=>ask('A');$('qB').onclick=()=>ask('B');
+$('lg').onchange=e=>{lang=e.target.checked?'en':'zh';applyLang()};
+applyLang();pts=build(seed);update();
+})();
+</script>
+</body>
+</html>
