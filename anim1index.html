@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DBSCAN Animation: Doraemon Clustering</title>
+<style>
+:root{--bg:#f4f8ff;--fg:#1c2b4a;--card:#fff;--bd:#c9d8f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121826;--fg:#e8eefc;--card:#1b2438;--bd:#33415f}}
+:root[data-theme="dark"]{--bg:#121826;--fg:#e8eefc;--card:#1b2438;--bd:#33415f}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans TC",sans-serif;padding:12px}
+.w{max-width:680px;margin:auto}
+h1{font-size:20px;margin:4px 0 8px}
+canvas{width:100%;height:auto;background:#fffdf5;border:2px solid var(--bd);border-radius:12px;display:block}
+.cap{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:10px 0;min-height:44px;line-height:1.5}
+.b{display:flex;gap:8px;flex-wrap:wrap}
+button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#2a7de1;color:#fff;font-size:15px;cursor:pointer}
+button.s{background:var(--card);color:var(--fg)}
+.lg{font-size:13px;margin-top:10px;line-height:1.8}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.hd h1{margin:4px 0 8px}.sw{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;user-select:none}.sw input{display:none}.tr{width:42px;height:22px;border-radius:11px;background:#9bb3d6;position:relative;transition:.2s}.tr::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+.tr{background:#2a7de1}.sw input:checked+.tr::after{left:22px}</style></head><body><div class="w">
+<div class="hd"><h1 id="h1">🔔 DBSCAN Step by Step (ε=65, MinPts=4)</h1><label class="sw" title="Language / 語言">EN<input type="checkbox" id="lgsw"><span class="tr"></span>中文</label></div>
+<canvas id="c" width="600" height="400"></canvas>
+<div class="cap" id="cap"></div>
+<div class="b"><button class="s" id="pv">◀ Previous</button><button id="nx">Next ▶</button><button class="s" id="pl">▶ Autoplay</button><button class="s" id="rs">Restart</button></div>
+<div class="lg" id="leg">🔵 Doraemon = core point&nbsp;&nbsp;&nbsp;🥮 Dorayaki = border point&nbsp;&nbsp;&nbsp;💣 Bomb = noise&nbsp;&nbsp;&nbsp;⚪ ? = unprocessed<br>Orange dashed circle = checking a point's ε-neighborhood; blue dashed circle = expanding outward from a core point; yellow glow = points inside the neighborhood; colored ring = the cluster it belongs to</div>
+</div>
+<script>
+const EPS=65,MIN=4;
+const P=[[90,110],[140,90],[135,150],[185,150],[240,150],[205,195],[290,165],[60,320],[430,190],[470,225],[475,170],[520,205],[445,275],[520,60]];
+const n=P.length,L=i=>String.fromCharCode(65+i);
+const d=(a,b)=>Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]);
+const N=i=>P.map((_,j)=>j).filter(j=>d(i,j)<=EPS);
+const st=Array(n).fill(0),cl=Array(n).fill(-1),vis=Array(n).fill(0),ev=Array(n).fill(0),S=[];
+// st: 0未處理 1暫列雜訊 2已入群(待判) 3核心 4邊界
+let kind=0;function snap(msg,cur,seed,hi){S.push({kind,st:[...st],cl:[...cl],cur,seed:[...seed],hi:[...hi],msg})}
+snap("Start: every point is unprocessed. Click “Next” to watch DBSCAN run step by step.",-1,[],[]);
+let c=-1;
+for(let p=0;p<n;p++){
+ if(vis[p])continue; vis[p]=1; const nb=N(p);
+ snap(`Pick: choose unprocessed point ${L(p)}. Its ε-neighborhood = {${nb.map(L).join(", ")}}, ${nb.length} points (including itself).`,p,[],nb);
+ if(nb.length<MIN){st[p]=1;snap(`${nb.length} < ${MIN}, so ${L(p)} is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).`,p,[],[]);continue}
+ c++;cl[p]=c;st[p]=3;ev[p]=1;nb.forEach(r=>{if(cl[r]<0){cl[r]=c;if(r!=p)st[r]=2}});
+ const seed=[p];
+ snap(`${nb.length} ≥ ${MIN}, so ${L(p)} is a core point (Doraemon appears)! Create Cluster ${c+1}, add its neighbors to the cluster, and put ${L(p)} into the seed set.`,p,seed,nb);
+ while(seed.length){
+  const q=seed.shift(),nq=N(q);
+  const pend=nq.filter(r=>cl[r]<0||!ev[r]);kind=1;snap(`Expand: take core point ${L(q)} from the seed set and grow outward from its neighborhood {${nq.map(L).join(", ")}}. `+(pend.length?`Still to process: ${pend.map(L).join(", ")}.`:`All of these are already clustered and checked, so there is nothing new to add.`),q,seed,nq);kind=0;
+  for(const r of nq){
+   let ch=false,m="",cu=q,hi=[r];
+   if(cl[r]<0){cl[r]=c;st[r]=2;ch=true;m=`${L(r)} is not in a cluster yet, so add it to Cluster ${c+1}. `}
+   if(!ev[r]){ev[r]=1;vis[r]=1;const nr=N(r),k=nr.length,ls=`${L(r)}'s neighborhood = {${nr.map(L).join(", ")}}, ${k} points (including itself)`;ch=true;cu=r;hi=nr;
+    if(k>=MIN){st[r]=3;seed.push(r);m+=`Independent check: ${ls} ≥ ${MIN}, so it is a core point → goes into the seed set.`}
+    else{st[r]=4;m+=`Independent check: ${ls} < ${MIN}, so it is only a border point (dorayaki) → not added to the seed set.`}}
+   if(ch)snap(m,cu,seed,hi)}
+ }
+ snap(`Seed set is empty → Cluster ${c+1} is complete! Next, find another unprocessed point.`,-1,[],[]);
+}
+snap(`All points processed. Points still marked as noise (bombs) are final noise; ${c+1} clusters found.`,-1,[],[]);
+
+const cv=document.getElementById("c"),g=cv.getContext("2d"),COL=["#2a7de1","#e8590c","#2f9e44"];
+let i=0,timer=null;
+function dora(x,y,r){
+ g.fillStyle="#1e88e5";g.beginPath();g.arc(x,y,r,0,7);g.fill();
+ g.fillStyle="#fff";g.beginPath();g.arc(x,y+r*.18,r*.78,0,7);g.fill();
+ g.fillStyle="#fff";g.strokeStyle="#222";g.lineWidth=1.2;
+ [-.28,.28].forEach(o=>{g.beginPath();g.ellipse(x+o*r,y-r*.45,r*.26,r*.34,0,0,7);g.fill();g.stroke()});
+ g.fillStyle="#111";[-.16,.16].forEach(o=>{g.beginPath();g.arc(x+o*r,y-r*.4,r*.07,0,7);g.fill()});
+ g.fillStyle="#e53935";g.beginPath();g.arc(x,y-r*.15,r*.14,0,7);g.fill();
+ g.strokeStyle="#222";g.beginPath();g.moveTo(x,y-r*.02);g.lineTo(x,y+r*.25);g.stroke();
+ g.beginPath();g.arc(x,y+r*.05,r*.45,.15*Math.PI,.85*Math.PI);g.stroke();
+ [[-1,-.1],[-1,.1],[1,-.1],[1,.1]].forEach(([s,t])=>{g.beginPath();g.moveTo(x+s*r*.25,y+t*r*.3);g.lineTo(x+s*r*.75,y+t*r*.9);g.stroke()});
+ g.fillStyle="#e53935";g.fillRect(x-r*.6,y+r*.68,r*1.2,r*.16);
+ g.fillStyle="#fdd835";g.beginPath();g.arc(x,y+r*.9,r*.15,0,7);g.fill();
+}
+function dorayaki(x,y,r){
+ g.fillStyle="#a8621f";g.beginPath();g.ellipse(x,y,r,r*.85,0,0,7);g.fill();
+ g.fillStyle="#c98234";g.beginPath();g.ellipse(x,y-r*.05,r*.72,r*.58,0,0,7);g.fill();
+ g.fillStyle="#7a3e0c";g.beginPath();g.ellipse(x,y+r*.55,r*.9,r*.12,0,0,7);g.fill();
+}
+function emo(ch,x,y,s){g.font=s+"px serif";g.textAlign="center";g.textBaseline="middle";g.fillText(ch,x,y)}
+function draw(t){
+ const s=S[i];g.clearRect(0,0,600,400);
+ // cluster halos
+ s.st.forEach((v,k)=>{if(s.cl[k]>=0&&v>=2){g.strokeStyle=COL[s.cl[k]%3];g.lineWidth=3;g.beginPath();g.arc(...P[k],24,0,7);g.stroke()}});
+ for(let c2=0;c2<3;c2++){const mm=P.map((_,k)=>k).filter(k=>s.cl[k]===c2&&s.st[k]>=2);if(!mm.length)continue;
+  const x0=Math.min(...mm.map(k=>P[k][0])),y0=Math.min(...mm.map(k=>P[k][1])),tx=U().cl+(c2+1);
+  g.font="bold 14px sans-serif";const w=g.measureText(tx).width+16;
+  g.fillStyle=COL[c2];g.beginPath();g.roundRect(x0-26,y0-58,w,22,11);g.fill();
+  g.fillStyle="#fff";g.textAlign="left";g.textBaseline="middle";g.fillText(tx,x0-18,y0-47)}
+ // eps circle
+ if(s.cur>=0){const[x,y]=P[s.cur];g.save();g.setLineDash([7,5]);g.lineWidth=2;g.strokeStyle=s.kind?"#1565c0":"#e8590c";
+  g.beginPath();g.arc(x,y,EPS,0,7);g.fillStyle=s.kind?"rgba(21,101,192,.08)":"rgba(232,89,12,.07)";g.fill();g.globalAlpha=.2+.8*Math.abs(Math.sin(t/300));g.stroke();g.restore()}
+ s.hi.forEach(k=>{g.fillStyle="rgba(255,214,0,.55)";g.beginPath();g.arc(...P[k],21,0,7);g.fill()});
+ s.st.forEach((v,k)=>{
+  const[x,y]=P[k],bob=(k===s.cur)?Math.sin(t/150)*3:0;
+  if(v===0){g.fillStyle="#cfd6e4";g.beginPath();g.arc(x,y,13,0,7);g.fill();g.fillStyle="#667";g.font="bold 14px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("?",x,y)}
+  else if(v===1)emo("💣",x,y+bob,28);
+  else if(v===3)dora(x,y+bob,19);
+  else dorayaki(x,y+bob,17);
+  g.fillStyle="#223";g.font="bold 12px sans-serif";g.textAlign="center";g.textBaseline="alphabetic";g.fillText(L(k),x,y+36);
+ });
+ if(s.seed.length||s.cur>=0){g.fillStyle="#223";g.font="13px sans-serif";g.textAlign="left";g.fillText(U().seed+(s.seed.length?s.seed.map(L).join(", "):U().empty),10,390)}
+ document.getElementById("cap").textContent=`(${i+1}/${S.length}) `+MSG[lang][i];
+ requestAnimationFrame(draw);
+}
+const go=k=>{i=Math.max(0,Math.min(S.length-1,k))};
+document.getElementById("nx").onclick=()=>go(i+1);
+document.getElementById("pv").onclick=()=>go(i-1);
+document.getElementById("rs").onclick=()=>{go(0);stop()};
+function stop(){clearInterval(timer);timer=null;plt(0)}
+document.getElementById("pl").onclick=()=>{if(timer)return stop();if(i>=S.length-1)go(0);
+ plt(1);timer=setInterval(()=>{if(i>=S.length-1)stop();else go(i+1)},1600)};
+const MSG={"en": ["Start: every point is unprocessed. Click “Next” to watch DBSCAN run step by step.", "Pick: choose unprocessed point A. Its ε-neighborhood = {A, B, C}, 3 points (including itself).", "3 < 4, so A is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).", "Pick: choose unprocessed point B. Its ε-neighborhood = {A, B, C}, 3 points (including itself).", "3 < 4, so B is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).", "Pick: choose unprocessed point C. Its ε-neighborhood = {A, B, C, D}, 4 points (including itself).", "4 ≥ 4, so C is a core point (Doraemon appears)! Create Cluster 1, add its neighbors to the cluster, and put C into the seed set.", "Expand: take core point C from the seed set and grow outward from its neighborhood {A, B, C, D}. Still to process: A, B, D.", "Independent check: A's neighborhood = {A, B, C}, 3 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Independent check: B's neighborhood = {A, B, C}, 3 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Independent check: D's neighborhood = {C, D, E, F}, 4 points (including itself) ≥ 4, so it is a core point → goes into the seed set.", "Expand: take core point D from the seed set and grow outward from its neighborhood {C, D, E, F}. Still to process: E, F.", "E is not in a cluster yet, so add it to Cluster 1. Independent check: E's neighborhood = {D, E, F, G}, 4 points (including itself) ≥ 4, so it is a core point → goes into the seed set.", "F is not in a cluster yet, so add it to Cluster 1. Independent check: F's neighborhood = {D, E, F}, 3 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Expand: take core point E from the seed set and grow outward from its neighborhood {D, E, F, G}. Still to process: G.", "G is not in a cluster yet, so add it to Cluster 1. Independent check: G's neighborhood = {E, G}, 2 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Seed set is empty → Cluster 1 is complete! Next, find another unprocessed point.", "Pick: choose unprocessed point H. Its ε-neighborhood = {H}, 1 points (including itself).", "1 < 4, so H is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).", "Pick: choose unprocessed point I. Its ε-neighborhood = {I, J, K}, 3 points (including itself).", "3 < 4, so I is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).", "Pick: choose unprocessed point J. Its ε-neighborhood = {I, J, K, L, M}, 5 points (including itself).", "5 ≥ 4, so J is a core point (Doraemon appears)! Create Cluster 2, add its neighbors to the cluster, and put J into the seed set.", "Expand: take core point J from the seed set and grow outward from its neighborhood {I, J, K, L, M}. Still to process: I, K, L, M.", "Independent check: I's neighborhood = {I, J, K}, 3 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Independent check: K's neighborhood = {I, J, K, L}, 4 points (including itself) ≥ 4, so it is a core point → goes into the seed set.", "Independent check: L's neighborhood = {J, K, L}, 3 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Independent check: M's neighborhood = {J, M}, 2 points (including itself) < 4, so it is only a border point (dorayaki) → not added to the seed set.", "Expand: take core point K from the seed set and grow outward from its neighborhood {I, J, K, L}. All of these are already clustered and checked, so there is nothing new to add.", "Seed set is empty → Cluster 2 is complete! Next, find another unprocessed point.", "Pick: choose unprocessed point N. Its ε-neighborhood = {N}, 1 points (including itself).", "1 < 4, so N is not a core point → temporarily marked as noise (it becomes a border point later if a core point covers it).", "All points processed. Points still marked as noise (bombs) are final noise; 2 clusters found."], "zh": ["開始：所有點都是「未處理」。按「下一步」逐步看 DBSCAN 怎麼跑。", "選點：選到還沒處理的點 A，它的 ε 鄰域 = {A, B, C}，共 3 點（含自己）。", "3 < 4，A 不是核心點 → 暫列雜訊（之後若被核心點涵蓋會變邊界點）。", "選點：選到還沒處理的點 B，它的 ε 鄰域 = {A, B, C}，共 3 點（含自己）。", "3 < 4，B 不是核心點 → 暫列雜訊（之後若被核心點涵蓋會變邊界點）。", "選點：選到還沒處理的點 C，它的 ε 鄰域 = {A, B, C, D}，共 4 點（含自己）。", "4 ≥ 4，C 是核心點（哆啦A夢登場）！建立群組 1，鄰域點先加入群組，C 放進種子集合。", "擴展：從種子集合取出核心點 C，從它的鄰域 {A, B, C, D} 向外擴展。還要處理：A, B, D。", "獨立檢查：A 的鄰域 = {A, B, C}，共 3 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "獨立檢查：B 的鄰域 = {A, B, C}，共 3 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "獨立檢查：D 的鄰域 = {C, D, E, F}，共 4 點（含自己） ≥ 4，是核心點 → 進種子集合。", "擴展：從種子集合取出核心點 D，從它的鄰域 {C, D, E, F} 向外擴展。還要處理：E, F。", "E 尚未分群，加入群組 1。獨立檢查：E 的鄰域 = {D, E, F, G}，共 4 點（含自己） ≥ 4，是核心點 → 進種子集合。", "F 尚未分群，加入群組 1。獨立檢查：F 的鄰域 = {D, E, F}，共 3 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "擴展：從種子集合取出核心點 E，從它的鄰域 {D, E, F, G} 向外擴展。還要處理：G。", "G 尚未分群，加入群組 1。獨立檢查：G 的鄰域 = {E, G}，共 2 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "種子集合為空 → 群組 1 完成！接著找下一個還沒處理的點。", "選點：選到還沒處理的點 H，它的 ε 鄰域 = {H}，共 1 點（含自己）。", "1 < 4，H 不是核心點 → 暫列雜訊（之後若被核心點涵蓋會變邊界點）。", "選點：選到還沒處理的點 I，它的 ε 鄰域 = {I, J, K}，共 3 點（含自己）。", "3 < 4，I 不是核心點 → 暫列雜訊（之後若被核心點涵蓋會變邊界點）。", "選點：選到還沒處理的點 J，它的 ε 鄰域 = {I, J, K, L, M}，共 5 點（含自己）。", "5 ≥ 4，J 是核心點（哆啦A夢登場）！建立群組 2，鄰域點先加入群組，J 放進種子集合。", "擴展：從種子集合取出核心點 J，從它的鄰域 {I, J, K, L, M} 向外擴展。還要處理：I, K, L, M。", "獨立檢查：I 的鄰域 = {I, J, K}，共 3 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "獨立檢查：K 的鄰域 = {I, J, K, L}，共 4 點（含自己） ≥ 4，是核心點 → 進種子集合。", "獨立檢查：L 的鄰域 = {J, K, L}，共 3 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "獨立檢查：M 的鄰域 = {J, M}，共 2 點（含自己） < 4，只是邊界點（銅鑼燒）→ 不進種子集合。", "擴展：從種子集合取出核心點 K，從它的鄰域 {I, J, K, L} 向外擴展。這些點都已分群、也都檢查過，沒有新點可加入。", "種子集合為空 → 群組 2 完成！接著找下一個還沒處理的點。", "選點：選到還沒處理的點 N，它的 ε 鄰域 = {N}，共 1 點（含自己）。", "1 < 4，N 不是核心點 → 暫列雜訊（之後若被核心點涵蓋會變邊界點）。", "全部處理完畢。仍是雜訊的點（炸彈）就是最終雜訊；共 2 個群組。"]};
+let lang="en";
+const UI={en:{t:"DBSCAN Animation: Doraemon Clustering",h:"🔔 DBSCAN Step by Step (ε=65, MinPts=4)",pv:"◀ Previous",nx:"Next ▶",rs:"Restart",play:"▶ Autoplay",pause:"⏸ Pause",seed:"Seed set: ",empty:"(empty)",cl:"Cluster ",leg:"🔵 Doraemon = core point &nbsp;&nbsp; 🥮 Dorayaki = border point &nbsp;&nbsp; 💣 Bomb = noise &nbsp;&nbsp; ⚪ ? = unprocessed<br>Orange dashed circle = checking a point's ε-neighborhood; blue dashed circle = expanding outward from a core point; yellow glow = points inside the neighborhood; colored ring = the cluster it belongs to"},
+zh:{t:"DBSCAN 動畫：哆啦A夢分群",h:"🔔 DBSCAN 一步一步分群（ε=65，MinPts=4）",pv:"◀ 上一步",nx:"下一步 ▶",rs:"重來",play:"▶ 自動播放",pause:"⏸ 暫停",seed:"種子集合：",empty:"（空）",cl:"群組",leg:"🔵 哆啦A夢＝核心點　🥮 銅鑼燒＝邊界點　💣 炸彈＝雜訊　⚪ ？＝未處理<br>橘色虛線圓＝檢查某點的 ε 鄰域；藍色虛線圓＝以核心點向外擴展；黃色光圈＝鄰域內的點；彩色外圈＝所屬群組"}};
+const U=()=>UI[lang];
+function plt(on){document.getElementById("pl").textContent=U()[on?"pause":"play"]}
+function applyLang(){const u=U(),$=x=>document.getElementById(x);document.documentElement.lang=lang==="zh"?"zh-Hant":"en";document.title=u.t;$("h1").textContent=u.h;$("pv").textContent=u.pv;$("nx").textContent=u.nx;$("rs").textContent=u.rs;plt(timer?1:0);$("leg").innerHTML=u.leg}
+document.getElementById("lgsw").onchange=e=>{lang=e.target.checked?"zh":"en";applyLang()};
+requestAnimationFrame(draw);
+</script></body></html>
