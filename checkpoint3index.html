@@ -110,6 +110,10 @@
       font-size: 0.95em;
       color: #bae6fd;
     }
+    #normFormula .katex {
+      font-size: 1.28em;
+      color: #67e8f9;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-slate-900">
@@ -327,8 +331,8 @@
             <div id="normTitle" class="text-xs font-black text-emerald-300 flex items-center gap-1.5">
               <span>⚖️ 特徵前處理：Min-Max 標準化 $[0, 1]$</span>
             </div>
-            <div id="normFormula" class="text-[11px] text-slate-400 font-mono-code">
-              $x' = \\frac{x - x_{\min}}{x_{\max} - x_{\min}}$ （消除兩軸尺度落差）
+            <div id="normFormula" class="text-sm sm:text-base text-slate-200 font-mono-code pt-1">
+              $X' = \dfrac{X - X_{\min}}{X_{\max} - X_{\min}}$ <span class="text-xs text-slate-400">（消除兩軸尺度落差）</span>
             </div>
           </div>
           <button id="btnToggleNorm" onclick="toggleMinMaxNorm()"
@@ -636,7 +640,7 @@
         seedTooltip: '重新隨機生成座標分布（防止直接背答案）',
         langToggleText: '繁中 / EN',
         missionTitle: '【Checkpoint 3 任務】特徵尺度陷阱：先執行 Min-Max 標準化，再找出 3 名黑衣組織雜訊點！',
-        missionDesc: '現場追蹤器收集了兩項尺度懸殊的特徵：<strong class="text-cyan-300">橫軸為「移動距離 (0~800 公尺)」</strong>、<strong class="text-amber-300">縱軸為「停留時間 (0~55 分鐘)」</strong>。若直接計算距離，縱軸差異會被橫軸完全吞沒！請先開啟右側的 <span class="text-emerald-400 font-bold underline">Min-Max 標準化 $[0, 1]$</span>，再觀察 <strong class="text-cyan-300">$k$-distance 手肘圖</strong> 設定 $\epsilon$ 與 $\text{MinPoints}$，揪出 <span class="text-rose-400 font-bold">3 名孤立的雜訊點（Noise）</span>！',
+        missionDesc: '現場追蹤器收集了兩項尺度懸殊的特徵：<strong class="text-cyan-300">橫軸為「移動距離 (0~800 公尺)」</strong>、<strong class="text-amber-300">縱軸為「停留時間 (0~55 分鐘)」</strong>。若直接計算距離，縱軸差異會被橫軸完全吞沒！請先開啟右側的 <span class="text-emerald-400 font-bold underline">Min-Max 標準化 $[0, 1]$</span>，再觀察 <strong class="text-cyan-300">$k$-distance 手肘圖</strong> 設定 $\epsilon$ 與 $\\text{MinPoints}$，揪出 <span class="text-rose-400 font-bold">3 名孤立的雜訊點（Noise）</span>！',
         attemptsLabel: '七步任務完成進度',
         attemptsUnit: '步',
         btnVerifyText: '指認犯人 (第 7 步驗證)',
@@ -674,7 +678,7 @@
         controlPanelTitle: '🎛️ 阿笠博士特製追蹤眼鏡：前處理與超參數調校',
         clusterSummary: (c, n) => `群組數: ${c} | 雜訊: ${n}`,
         normTitle: '⚖️ 特徵前處理：Min-Max 標準化 $[0, 1]$',
-        normFormula: '$x\' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}$ （消除兩軸尺度落差）',
+        normFormula: '$X\' = \\dfrac{X - X_{\\min}}{X_{\\max} - X_{\\min}}$ <span class="text-xs text-slate-400">（消除兩軸尺度落差）</span>',
         normOnBtn: 'ON (已標準化 [0,1])',
         normOffBtn: 'OFF (未標準化)',
         metricSelectLabel: '距離計算方式 $d(p, q)$（比較 $\epsilon$-鄰域幾何形狀）：',
@@ -686,7 +690,7 @@
         epsMinHint: '極小 (高雜訊)',
         epsMidHint: '適中 (手肘區)',
         epsMaxHint: '極大 (群組合併)',
-        minPtsSliderLabel: '核心門檻 $\text{MinPoints}$ (含自身最少點數)',
+        minPtsSliderLabel: '核心門檻 $\\text{MinPoints}$ (含自身最少點數)',
         minPtsMinHint: '2 (易誤連雜訊)',
         minPtsMaxHint: '10 (嚴格高密度)',
         statCoreLabel: 'Core 核心',
@@ -694,7 +698,7 @@
         statNoiseLabel: 'Noise 雜訊',
         statSnrLabel: '訊噪比 SNR',
         kDistTitle: '📈 $k$-distance 排序診斷圖 (手肘法 Elbow Method)',
-        kDistSubtitle: (k) => `令 $k = \text{MinPoints} - 1 = <span id="kValText" class="text-amber-300 font-bold">${k}</span>$，找出曲線急劇轉折的「手肘點」以決定 $\epsilon$`,
+        kDistSubtitle: (k) => `令 $k = \\text{MinPoints} - 1 = <span id="kValText" class="text-amber-300 font-bold">${k}</span>$，找出曲線急劇轉折的「手肘點」以決定 $\epsilon$`,
         kDistXAxis: '排序點位索引 (Sorted Points)',
         kDistTipBox: '<strong class="text-cyan-300">💡 課堂解題提示：</strong>紅色水平虛線為目前的 $\epsilon$。當虛線恰好切在 $k$-distance 曲線陡升的「手肘處」時，左側平緩區會透過<strong class="text-emerald-300">密度連接</strong>形成群組，右側陡升的孤立點則會被分離為 <span class="text-rose-400 font-semibold">Noise 雜訊</span>。',
         toastSeedRegen: (seed) => `已重新生成隨機種子 #${seed}！請重新觀察特徵尺度與 k-distance 手肘圖進行推導。`,
@@ -731,7 +735,7 @@
         seedTooltip: 'Regenerate random coordinates (prevents memorizing parameters)',
         langToggleText: 'EN / 繁中',
         missionTitle: '[Checkpoint 3 Mission] Feature Scale Trap: Apply Min-Max Normalization & Isolate 3 Noise Suspects!',
-        missionDesc: 'Trackers recorded two features with vastly different scales: <strong class="text-cyan-300">X-axis "Distance (0~800 m)"</strong> and <strong class="text-amber-300">Y-axis "Duration (0~55 min)"</strong>. Without scaling, X dominates distance! Turn ON <span class="text-emerald-400 font-bold underline">Min-Max Normalization $[0, 1]$</span> on the right, use the <strong class="text-cyan-300">$k$-distance Elbow Plot</strong> to tune $\epsilon$ and $\text{MinPoints}$, and catch all <span class="text-rose-400 font-bold">3 Noise outliers</span>!',
+        missionDesc: 'Trackers recorded two features with vastly different scales: <strong class="text-cyan-300">X-axis "Distance (0~800 m)"</strong> and <strong class="text-amber-300">Y-axis "Duration (0~55 min)"</strong>. Without scaling, X dominates distance! Turn ON <span class="text-emerald-400 font-bold underline">Min-Max Normalization $[0, 1]$</span> on the right, use the <strong class="text-cyan-300">$k$-distance Elbow Plot</strong> to tune $\epsilon$ and $\\text{MinPoints}$, and catch all <span class="text-rose-400 font-bold">3 Noise outliers</span>!',
         attemptsLabel: 'Training Steps Completed',
         attemptsUnit: 'steps',
         btnVerifyText: 'Identify Suspects (Step 7)',
@@ -769,7 +773,7 @@
         controlPanelTitle: '🎛️ Prof. Agasa\'s Tracking Glasses: Preprocessing & Parameters',
         clusterSummary: (c, n) => `Clusters: ${c} | Noise: ${n}`,
         normTitle: '⚖️ Preprocessing: Min-Max Normalization $[0, 1]$',
-        normFormula: '$x\' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}$ (Eliminates axis scale bias)',
+        normFormula: '$X\' = \\dfrac{X - X_{\\min}}{X_{\\max} - X_{\\min}}$ <span class="text-xs text-slate-400">(Eliminates axis scale bias)</span>',
         normOnBtn: 'ON (Normalized [0,1])',
         normOffBtn: 'OFF (Raw Scale)',
         metricSelectLabel: 'Distance Metric $d(p, q)$ (Compare $\epsilon$-neighborhood shapes):',
@@ -781,7 +785,7 @@
         epsMinHint: 'Tiny (High Noise)',
         epsMidHint: 'Balanced (Elbow)',
         epsMaxHint: 'Huge (Merges)',
-        minPtsSliderLabel: 'Core Threshold $\text{MinPoints}$ (incl. self)',
+        minPtsSliderLabel: 'Core Threshold $\\text{MinPoints}$ (incl. self)',
         minPtsMinHint: '2 (Chains Noise)',
         minPtsMaxHint: '10 (Strict Dense)',
         statCoreLabel: 'Core',
@@ -789,7 +793,7 @@
         statNoiseLabel: 'Noise',
         statSnrLabel: 'SNR',
         kDistTitle: '📈 Sorted $k$-distance Plot (Elbow Method)',
-        kDistSubtitle: (k) => `Let $k = \text{MinPoints} - 1 = <span id="kValText" class="text-amber-300 font-bold">${k}</span>$. Locate the sharp "Elbow" to set $\epsilon$`,
+        kDistSubtitle: (k) => `Let $k = \\text{MinPoints} - 1 = <span id="kValText" class="text-amber-300 font-bold">${k}</span>$. Locate the sharp "Elbow" to set $\epsilon$`,
         kDistXAxis: 'Sorted Point Index',
         kDistTipBox: '<strong class="text-cyan-300">💡 Lecture Tip:</strong> The red dashed line is your current $\epsilon$. Placing $\epsilon$ right at the $k$-distance curve\'s "Elbow" links the flat plateau via <strong class="text-emerald-300">density-connected</strong> paths while isolating the steep tail as <span class="text-rose-400 font-semibold">Noise</span>.',
         toastSeedRegen: (seed) => `Generated new random seed #${seed}! Re-check feature scaling and the k-distance Elbow Plot.`,
@@ -2227,8 +2231,8 @@
 
       const formulaBox = document.getElementById('metricFormulaBox');
       formulaBox.innerHTML = metric === 'L2'
-        ? '$d_{\text{Euclidean}}(p, q) = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$'
-        : '$d_{\text{Manhattan}}(p, q) = |x_1 - x_2| + |y_1 - y_2|$';
+        ? '$d_{\\text{Euclidean}}(p, q) = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}$'
+        : '$d_{\\text{Manhattan}}(p, q) = |x_1 - x_2| + |y_1 - y_2|$';
 
       if (window.renderMathInElement) {
         renderMathInElement(formulaBox, { strict: 'ignore', delimiters: [{ left: '$', right: '$', display: false }] });
