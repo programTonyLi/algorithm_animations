@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Checkpoint 3｜米花市 DBSCAN：Min-Max 標準化與手肘法</title>
+  <script>(function(){var w=console.warn;console.warn=function(){var a=arguments[0];if(typeof a==="string"&&a.indexOf("cdn.tailwindcss.com should not be used in production")!==-1)return;return w.apply(console,arguments);};})();</script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
-    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+    onload="renderMathInElement(document.body, {strict: 'ignore', delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     if (typeof THREE === 'undefined') {
@@ -180,7 +181,7 @@
         <button id="btnVerify" onclick="verifySolution()"
           class="px-5 py-3 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-sm tracking-wider shadow-lg shadow-rose-600/30 border border-rose-400/50 transition transform active:scale-95 flex items-center gap-2">
           <span>🔍</span>
-          <span id="btnVerifyText">指認犯人 (提交驗證)</span>
+          <span id="btnVerifyText">指認犯人 (第 7 步驗證)</span>
         </button>
       </div>
     </div>
@@ -486,21 +487,17 @@
 
         <article class="bg-slate-950/80 border border-slate-700 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between"><h3 class="font-bold text-cyan-300 text-sm">03｜比較正規化前後距離</h3><span id="stepStatus3" class="text-[10px] text-amber-300">待完成</span></div>
-          <p id="stepDesc3" class="text-[11px] text-slate-400">手算配對：系統依正規化座標的歐氏距離，自動找出所選成員的最近鄰。原始座標顯示至小數第 2 位，正規化座標顯示至小數第 3 位。觀察區則比較正規化前後的最近鄰。</p>
+          <p id="stepDesc3" class="text-[11px] text-slate-400">不用手算：系統自動找出所選成員的最近鄰，並算好正規化前後的座標差與距離。你只要看懂結果、回答一題觀察題即可。下方觀察區可比較正規化前後的最近鄰。</p>
           <div id="distancePairTask" class="rounded-lg bg-slate-900 px-2.5 py-2 text-xs text-slate-300">完成第 2 步後顯示計算對象。</div>
           <div class="rounded-lg border border-slate-700 bg-slate-900/80 p-2 space-y-2">
-            <div id="distanceInputCaption" class="text-[10px] font-bold text-cyan-300">手動計算｜同一對點的座標差絕對值 ΔX、ΔY</div>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="text-[10px] text-slate-400"><span id="rawDxLabel">原始 |ΔX|</span><input id="ansRawDx" type="number" step="0.01" class="lab-input" placeholder="X 差值"></label>
-              <label class="text-[10px] text-slate-400"><span id="rawDyLabel">原始 |ΔY|</span><input id="ansRawDy" type="number" step="0.01" class="lab-input" placeholder="Y 差值"></label>
-              <label class="text-[10px] text-slate-400"><span id="normDxLabel">Norm |ΔX′|</span><input id="ansNormDx" type="number" step="0.001" class="lab-input" placeholder="X′ 差值"></label>
-              <label class="text-[10px] text-slate-400"><span id="normDyLabel">Norm |ΔY′|</span><input id="ansNormDy" type="number" step="0.001" class="lab-input" placeholder="Y′ 差值"></label>
-            </div>
-            <div id="distanceAssistResult" class="rounded bg-slate-950 px-2 py-2 text-[10px] text-slate-300">填入四個座標差後，輔助器會代入平方和開根號，顯示兩個距離。</div>
+            <div id="distanceInputCaption" class="text-[10px] font-bold text-cyan-300">系統自動計算｜免手算：同一對點的座標差與距離</div>
+            <div id="distanceAssistResult" class="rounded bg-slate-950 px-2 py-2 text-[10px] leading-relaxed text-slate-300">完成第 2 步後，系統會自動顯示這對點正規化前後的座標差與距離。</div>
+            <label class="block text-[10px] text-slate-400"><span id="distDominantLabel">觀察題：沒有標準化時，這種尺度的資料，距離主要由哪個特徵決定？</span>
+              <select id="ansDistDominant" class="lab-select"><option value="">請選擇</option><option value="X">橫軸（移動距離，範圍 0~800）</option><option value="Y">縱軸（停留時間，範圍 0~55）</option><option value="same">兩軸影響差不多</option></select></label>
           </div>
           <div class="rounded-lg border border-emerald-800/70 bg-emerald-950/20 p-2 space-y-2">
             <div id="nnExperimentTitle" class="text-[11px] font-bold text-emerald-300">最近鄰觀察｜正規化前後，最近的點可能不同</div>
-            <p id="nnExperimentNote" class="text-[10px] leading-relaxed text-slate-300">手算區固定比較同一對點；下方則固定同一個起點，分別掃描所有其他點，找出正規化前與正規化後的最近鄰。這是另一個獨立觀察，不要求手算點對一定改變。</p>
+            <p id="nnExperimentNote" class="text-[10px] leading-relaxed text-slate-300">上方自動計算固定比較同一對點；下方則固定同一個起點，分別掃描所有其他點，找出正規化前與正規化後的最近鄰。這是另一個獨立觀察，不要求上方那對點一定改變。</p>
             <div id="nnCompareSummary" class="rounded bg-slate-950/80 px-2 py-2 text-[10px] text-slate-200">選取資料後，系統會尋找一個最近鄰發生改變的示範起點。</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <section class="rounded-lg border border-amber-500/30 bg-slate-950/60 p-2 min-w-0">
@@ -514,13 +511,13 @@
             </div>
             <div id="nnCompareLegend" class="flex flex-wrap gap-x-3 gap-y-1 text-[9px] text-slate-400"><span><i class="inline-block w-2 h-2 rounded-full bg-cyan-400 mr-1"></i>固定起點</span><span><i class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></i>正規化前最近鄰</span><span><i class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1"></i>正規化後最近鄰</span><span>其他成員：灰色</span></div>
           </div>
-          <button id="labBtn3" onclick="checkDistanceTask()" class="lab-button">驗證距離計算</button>
+          <button id="labBtn3" onclick="checkDistanceTask()" class="lab-button">驗證觀察題</button>
         </article>
 
         <article class="bg-slate-950/80 border border-emerald-500/40 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between"><h3 class="font-bold text-emerald-300 text-sm">04｜啟動 Normalize</h3><span id="stepStatus4" class="text-[10px] text-amber-300">鎖定中</span></div>
           <p id="stepDesc4" class="text-[11px] text-slate-400">先通過第 1～3 步，才可點擊右側的 Min-Max Normalize 按鍵。</p>
-          <div id="normalizeUnlockNote" class="rounded-lg bg-slate-900 px-2.5 py-3 text-xs text-amber-200">完成前三項手算任務後解鎖。</div>
+          <div id="normalizeUnlockNote" class="rounded-lg bg-slate-900 px-2.5 py-3 text-xs text-amber-200">完成前三項任務後解鎖。</div>
         </article>
 
         <article class="bg-slate-950/80 border border-slate-700 rounded-xl p-3 space-y-2">
@@ -542,8 +539,8 @@
 
         <article class="bg-slate-950/80 border border-rose-500/40 rounded-xl p-3 space-y-2 md:col-span-2 xl:col-span-3">
           <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-bold text-rose-300 text-sm">07｜自行調整 ε、MinPts，找出 Noise</h3><span id="stepStatus7" class="text-[10px] text-amber-300">待完成</span></div>
-          <p id="stepDesc7" class="text-[11px] text-slate-400">先完成前六步，再自行調整右側 ε 與 MinPts。目標：辨識出 3 個真實 Noise，並保留 2 個群組。按下驗證後才會完成本步。</p>
-          <button id="labBtn7" onclick="checkDBSCANTask()" class="lab-button max-w-xs">驗證我的 ε / MinPts 結果</button>
+          <p id="stepDesc7" class="text-[11px] text-slate-400">先完成前六步，再自行調整右側 ε 與 MinPts。目標：辨識出 3 個真實 Noise，並保留 2 個群組。試算達標後，必須按頁面上方紅色「指認犯人」按鈕才會完成本步。</p>
+          <button id="labBtn7" onclick="checkDBSCANTask(false)" class="lab-button max-w-xs">試算我的 ε / MinPts 結果（不計入通關）</button>
           <div id="step7Feedback" class="text-xs text-slate-400" aria-live="polite">尚未提交參數組合。</div>
         </article>
       </div>
@@ -556,7 +553,7 @@
           <label id="quizLabel3" class="text-xs text-slate-300">Q3. ε 稍微改變，分群結果就大幅改變，代表？<select id="quiz3" class="lab-select"><option value="">請選擇</option><option value="unstable">參數敏感，結果穩定性可能不足</option><option value="perfect">分群一定更準確</option><option value="noisezero">Noise Ratio 必定為零</option></select></label>
           <label id="quizLabel4" class="text-xs text-slate-300">Q4. L1 與 L2 的主要差異？<select id="quiz4" class="lab-select"><option value="">請選擇</option><option value="geometry">L1 沿座標軸加總；L2 計算直線距離</option><option value="same">兩者公式相同</option><option value="normalization">L1 是正規化，L2 是標準化</option></select></label>
         </div>
-        <div class="flex flex-wrap items-center gap-3"><button id="labQuizSubmit" onclick="submitFinalQuiz()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm hover:brightness-110">提交四題答案</button><span id="quizFeedback" class="text-xs text-slate-400" aria-live="polite">完成第 1～7 步後即可提交最終測驗。</span></div>
+        <div class="flex flex-wrap items-center gap-3"><button id="labQuizSubmit" onclick="submitFinalQuiz()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm hover:brightness-110">提交四題答案</button><span id="quizFeedback" class="text-xs text-slate-400" aria-live="polite">完成第 1～6 步並按紅色「指認犯人」通過第 7 步後，才可提交最終測驗。</span></div>
       </div>
     </div>
   </section>
@@ -642,7 +639,7 @@
         missionDesc: '現場追蹤器收集了兩項尺度懸殊的特徵：<strong class="text-cyan-300">橫軸為「移動距離 (0~800 公尺)」</strong>、<strong class="text-amber-300">縱軸為「停留時間 (0~55 分鐘)」</strong>。若直接計算距離，縱軸差異會被橫軸完全吞沒！請先開啟右側的 <span class="text-emerald-400 font-bold underline">Min-Max 標準化 $[0, 1]$</span>，再觀察 <strong class="text-cyan-300">$k$-distance 手肘圖</strong> 設定 $\epsilon$ 與 $\text{MinPoints}$，揪出 <span class="text-rose-400 font-bold">3 名孤立的雜訊點（Noise）</span>！',
         attemptsLabel: '七步任務完成進度',
         attemptsUnit: '步',
-        btnVerifyText: '驗證第 7 步參數',
+        btnVerifyText: '指認犯人 (第 7 步驗證)',
         btnToastClose: '關閉',
         legendCore: '核心點 Core Point：少年偵探團',
         legendBorder: '邊界點 Border Point：警戒無人機',
@@ -737,7 +734,7 @@
         missionDesc: 'Trackers recorded two features with vastly different scales: <strong class="text-cyan-300">X-axis "Distance (0~800 m)"</strong> and <strong class="text-amber-300">Y-axis "Duration (0~55 min)"</strong>. Without scaling, X dominates distance! Turn ON <span class="text-emerald-400 font-bold underline">Min-Max Normalization $[0, 1]$</span> on the right, use the <strong class="text-cyan-300">$k$-distance Elbow Plot</strong> to tune $\epsilon$ and $\text{MinPoints}$, and catch all <span class="text-rose-400 font-bold">3 Noise outliers</span>!',
         attemptsLabel: 'Training Steps Completed',
         attemptsUnit: 'steps',
-        btnVerifyText: 'Verify Step 7 Parameters',
+        btnVerifyText: 'Identify Suspects (Step 7)',
         btnToastClose: 'Close',
         legendCore: 'Core Point: Detective Boys',
         legendBorder: 'Border Point: Caution Drone',
@@ -838,7 +835,8 @@
       victoryAnimId: null,
       logicalWidth: 800,
       logicalHeight: 550,
-      isTopView: false
+      isTopView: false,
+      suspectsIdentified: false
     };
 
     const TRAINING = { completed: new Set(), quizPassed: false, victoryShown: false, tunedAfterElbow: false };
@@ -951,6 +949,7 @@
 
       if (window.renderMathInElement) {
         renderMathInElement(document.body, {
+          strict: 'ignore',
           delimiters: [
             { left: '$$', right: '$$', display: true },
             { left: '$', right: '$', display: false }
@@ -1435,6 +1434,12 @@
           ctx.lineWidth = isSelected ? 2 : 1;
           ctx.strokeRect(-sz / 2, -sz / 2, sz, sz);
           ctx.restore();
+          if (STATE.suspectsIdentified) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('😱❗', ux, uy - 12);
+          }
         }
       });
 
@@ -1810,6 +1815,46 @@
         );
         hatCrown.position.y = 1.62;
         g.add(hatBrim, hatCrown);
+
+        if (STATE.suspectsIdentified) {
+          const panicGroup = new THREE.Group();
+          panicGroup.name = 'panicMarker';
+          panicGroup.position.y = 2.05;
+
+          // Exclamation mark bar
+          const excBar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.09, 0.06, 0.52, 12),
+            new THREE.MeshBasicMaterial({ color: 0xff2a55 })
+          );
+          excBar.position.y = 0.32;
+
+          // Exclamation mark dot
+          const excDot = new THREE.Mesh(
+            new THREE.SphereGeometry(0.085, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+          );
+          excDot.position.y = -0.04;
+
+          // Panic sweat/shock spikes around head
+          const spikeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+          [-1, 1].forEach(dir => {
+            const sweat = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 8), spikeMat);
+            sweat.position.set(dir * 0.48, -0.18, 0);
+            sweat.rotation.z = -dir * 0.65;
+            panicGroup.add(sweat);
+          });
+
+          // Floating alert halo
+          const shockHalo = new THREE.Mesh(
+            new THREE.RingGeometry(0.42, 0.54, 24),
+            new THREE.MeshBasicMaterial({ color: 0xff2a55, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+          );
+          shockHalo.rotation.x = -Math.PI / 2;
+          shockHalo.position.y = -0.22;
+
+          panicGroup.add(excBar, excDot, shockHalo);
+          g.add(panicGroup);
+        }
       }
 
       const hitBox = new THREE.Mesh(
@@ -1957,6 +2002,12 @@
             alertRing.rotation.z = elapsed * 1.4;
             const s = 1 + Math.sin(elapsed * 5) * 0.14;
             alertRing.scale.set(s, s, 1);
+          }
+          const panicMarker = ug.getObjectByName('panicMarker');
+          if (panicMarker) {
+            panicMarker.position.y = 2.05 + Math.abs(Math.sin(elapsed * 9 + idx)) * 0.25;
+            panicMarker.rotation.y = elapsed * 3.5;
+            ug.rotation.z = Math.sin(elapsed * 28 + idx) * 0.09;
           }
         });
 
@@ -2180,7 +2231,7 @@
         : '$d_{\text{Manhattan}}(p, q) = |x_1 - x_2| + |y_1 - y_2|$';
 
       if (window.renderMathInElement) {
-        renderMathInElement(formulaBox, { delimiters: [{ left: '$', right: '$', display: false }] });
+        renderMathInElement(formulaBox, { strict: 'ignore', delimiters: [{ left: '$', right: '$', display: false }] });
       }
 
       runDBSCAN();
@@ -2192,12 +2243,13 @@
       STATE.selectedIdx = null;
       STATE.hoverIdx = null;
       STATE.useMinMax = false;
+      STATE.suspectsIdentified = false;
       TRAINING.completed = new Set();
       TRAINING.quizPassed = false;
       TRAINING.victoryShown = false;
       TRAINING.tunedAfterElbow = false;
-      ['ansMinX','ansMaxX','ansMinY','ansMaxY','ansNormX','ansNormY','ansRawDx','ansRawDy','ansNormDx','ansNormDy','ansMetricCompare','ansElbow','quiz1','quiz2','quiz3','quiz4'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
-      const qf=document.getElementById('quizFeedback'); if(qf) qf.textContent=STATE.lang==='zh'?'完成第 1～7 步後即可提交最終測驗。':'Complete Steps 1–7 to unlock the final quiz.';
+      ['ansMinX','ansMaxX','ansMinY','ansMaxY','ansNormX','ansNormY','ansRawDx','ansRawDy','ansNormDx','ansNormDy','ansDistDominant','ansMetricCompare','ansElbow','quiz1','quiz2','quiz3','quiz4'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+      const qf=document.getElementById('quizFeedback'); if(qf) qf.textContent=STATE.lang==='zh'?'完成第 1～6 步並按紅色「指認犯人」通過第 7 步後，才可提交最終測驗。':'Finish Steps 1–6, then pass Step 7 with the red Identify Suspects button to unlock the final quiz.';
       const sf=document.getElementById('step7Feedback'); if(sf) sf.textContent=STATE.lang==='zh'?'尚未提交參數組合。':'No parameter combination submitted yet.';
       hideToast();
       updateMinMaxButtonUI();
@@ -2319,7 +2371,7 @@
           if(previousIdx!==nextIdx && TRAINING.completed.has(2) && !STATE.useMinMax){
             [2,3,5,6,7].forEach(n=>TRAINING.completed.delete(n));
             TRAINING.quizPassed=false;
-            ['ansNormX','ansNormY','ansRawDx','ansRawDy','ansNormDx','ansNormDy','ansMetricCompare','ansElbow'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+            ['ansNormX','ansNormY','ansRawDx','ansRawDy','ansNormDx','ansNormDy','ansDistDominant','ansMetricCompare','ansElbow'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
           }
           STATE.selectedIdx = nextIdx;
           updateInspectorUI();
@@ -2442,26 +2494,15 @@
       else showToast('warning',STATE.lang==='zh'?`再算一次。公式：X′=(X−Xmin)/(Xmax−Xmin)，Y′=(Y−Ymin)/(Ymax−Ymin)。`:'Recalculate with X′=(X−Xmin)/(Xmax−Xmin) and Y′=(Y−Ymin)/(Ymax−Ymin).');
     }
     function checkDistanceTask() {
-      if(!TRAINING.completed.has(2)){showToast('warning',STATE.lang==='zh'?'請先完成第 2 步，選取成員並手算正規化座標。':'Complete Step 2 first.');return;}
+      if(!TRAINING.completed.has(2)){showToast('warning',STATE.lang==='zh'?'請先完成第 2 步，選取成員並計算正規化座標。':'Complete Step 2 first.');return;}
       const pair=getTaskPair(); if(!pair){showToast('warning',STATE.lang==='zh'?'請先點選一位成員並完成第 2 步。':'Select a member and complete Step 2 first.');return;}
-      const ids=['ansRawDx','ansRawDy','ansNormDx','ansNormDy'];
-      const vals=ids.map(id=>Number(document.getElementById(id).value));
-      const targets=[Math.abs(pair.p.rawX-pair.q.rawX),Math.abs(pair.p.rawY-pair.q.rawY),Math.abs(pair.p.normX-pair.q.normX),Math.abs(pair.p.normY-pair.q.normY)];
-      const tolerances=[0.02,0.02,0.0012,0.0012];
-      const missing=ids.map((id,i)=>document.getElementById(id).value.trim()===''?i:-1).filter(i=>i>=0);
-      if(missing.length){
-        const labels=STATE.lang==='zh'?['原始 ΔX','原始 ΔY','正規化 ΔX′','正規化 ΔY′']:['Raw ΔX','Raw ΔY','Normalized ΔX′','Normalized ΔY′'];
-        showToast('warning',STATE.lang==='zh'?`尚未填完：${missing.map(i=>labels[i]).join('、')}。請填入四個座標差後再驗證。`:`Missing answers: ${missing.map(i=>labels[i]).join(', ')}. Enter all four coordinate differences before checking.`);
-        return;
-      }
-      const wrong=vals.map((v,i)=>closeEnough(v,targets[i],tolerances[i])?-1:i).filter(i=>i>=0);
-      if(wrong.length===0){
+      const ans=document.getElementById('ansDistDominant').value;
+      if(ans===''){showToast('warning',STATE.lang==='zh'?'請先回答觀察題，再按驗證。':'Answer the observation question first.');return;}
+      if(ans==='X'){
         markTrainingStep(3);
-        showToast('success',STATE.lang==='zh'?'第 3 步通過！四個座標差都正確。':'Step 3 passed! All four coordinate differences are correct.');
+        showToast('success',STATE.lang==='zh'?'第 3 步通過！未標準化時，橫軸 0~800 的數值遠大於縱軸 0~55，距離幾乎只看橫軸。':'Step 3 passed! Without normalization the 0–800 axis dwarfs the 0–55 axis, so distance is dominated by X.');
       } else {
-        const labels=STATE.lang==='zh'?['原始 ΔX','原始 ΔY','正規化 ΔX′','正規化 ΔY′']:['Raw ΔX','Raw ΔY','Normalized ΔX′','Normalized ΔY′'];
-        const details=wrong.map(i=>`${labels[i]}：${STATE.lang==='zh'?'你填':'you entered'} ${vals[i].toFixed(i<2?2:3)}，${STATE.lang==='zh'?'正確值約':'expected about'} ${targets[i].toFixed(i<2?2:3)}`);
-        showToast('warning',STATE.lang==='zh'?`尚未通過，請修正：${details.join('；')}。請依配對區顯示的座標位數計算，並取絕對值。`:`Not quite. Please correct: ${details.join('; ')}. Use the displayed coordinate precision and absolute differences.`);
+        showToast('warning',STATE.lang==='zh'?'再看一次上方的原始座標差：橫軸範圍 0~800、縱軸只有 0~55，哪一軸的差值會主導距離？':'Look at the raw differences above: X spans 0–800 while Y only spans 0–55. Which axis dominates the distance?');
       }
     }
     function checkMetricTask() {
@@ -2496,7 +2537,7 @@
       if(actual!==null&&Number.isFinite(guess)&&guess>=low&&guess<=high){TRAINING.tunedAfterElbow=false;markTrainingStep(6);showToast('success',STATE.lang==='zh'?`第 6 步通過！本關可接受範圍為 ${low.toFixed(3)}～${high.toFixed(3)}，你的答案 ${guess.toFixed(3)} 在範圍內。手肘是估計區域，不是唯一精確點。接著請實際調整 ε 或 MinPts。`:`Step 6 passed! This task accepts ${low.toFixed(3)}–${high.toFixed(3)}. Your answer ${guess.toFixed(3)} is within range. The elbow is an estimated region, not one exact point. Now adjust ε or MinPts.`);}
       else showToast('warning',STATE.lang==='zh'?`尚未通過。請重新觀察曲線轉折。本關參考手肘約 ${actual===null?'—':actual.toFixed(3)}，可接受範圍 ${actual===null?'—':`${low.toFixed(3)}～${high.toFixed(3)}`}。手肘法是估計，不是唯一精確答案。`:`Not quite. Reinspect the bend. The reference elbow is about ${actual===null?'—':actual.toFixed(3)}; accepted range: ${actual===null?'—':`${low.toFixed(3)}–${high.toFixed(3)}`}. The elbow is an estimate, not a unique exact answer.`);
     }
-    function checkDBSCANTask() {
+    function checkDBSCANTask(commit=false) {
       if(![1,2,3,4,5,6].every(n=>TRAINING.completed.has(n))){showToast('warning',STATE.lang==='zh'?'請先完成第 1～6 步，再提交 DBSCAN 參數。':'Complete Steps 1–6 before submitting DBSCAN parameters.');return;}
       if(!TRAINING.tunedAfterElbow){const f=document.getElementById('step7Feedback');f.textContent=STATE.lang==='zh'?'請先在完成手肘判斷後，實際移動 ε 或 MinPts 滑桿，再提交參數。':'After identifying the elbow, actually adjust the ε or MinPts slider before submitting.';f.className='text-xs text-amber-300';return;}
       const clusters=new Set(STATE.points.filter(p=>p.clusterId>0).map(p=>p.clusterId)).size;
@@ -2506,11 +2547,14 @@
       const fn=STATE.points.filter(p=>p.isTrueOutlier&&p.type!=='noise').length;
       const ok=clusters===2&&noise.length===trueNoise&&fp===0&&fn===0;
       const feedback=document.getElementById('step7Feedback');
-      if(ok){markTrainingStep(7);feedback.textContent=STATE.lang==='zh'?'第 7 步通過！3 個真實 Noise 全部找出，且保留 2 個群組。':'Step 7 passed! All 3 true noise points found and 2 clusters preserved.';feedback.className='text-xs text-emerald-300';showToast('success',feedback.textContent);}
+      if(ok&&!commit){feedback.textContent=STATE.lang==='zh'?'✅ 參數已達標（試算）！但尚未指認：請按頁面上方紅色「指認犯人」按鈕正式提交，才算通過第 7 步。':'✅ Parameters look correct (preview only). Press the red Identify Suspects button at the top to formally submit Step 7.';feedback.className='text-xs text-cyan-300';showToast('info',feedback.textContent);}
+      else if(ok){STATE.suspectsIdentified=true;sync3DScene();markTrainingStep(7);feedback.textContent=STATE.lang==='zh'?'第 7 步通過！3 個真實 Noise 全部找出，且保留 2 個群組。最後一關：請到最下方完成「最終測驗」並提交四題答案才算通關。':'Step 7 passed! All 3 true noise points found and 2 clusters preserved. Final stage: complete the Final Quiz at the bottom and submit all four answers to clear the checkpoint.';feedback.className='text-xs text-emerald-300';showToast('success',feedback.textContent);}
       else {feedback.textContent=STATE.lang==='zh'?`尚未達標：目前 ${clusters} 群、${noise.length} 個 Noise；誤判正常點 ${fp} 個、漏抓 Noise ${fn} 個。請繼續調整 ε / MinPts。`:`Not yet: ${clusters} clusters, ${noise.length} noise; ${fp} normal points falsely flagged and ${fn} true outliers missed. Tune ε / MinPts.`;feedback.className='text-xs text-amber-300';}
     }
     function submitFinalQuiz() {
-      if(![1,2,3,4,5,6,7].every(n=>TRAINING.completed.has(n))){document.getElementById('quizFeedback').textContent=STATE.lang==='zh'?'請先完成全部七個步驟。':'Complete all seven steps first.';return;}
+      if(![1,2,3,4,5,6].every(n=>TRAINING.completed.has(n))){document.getElementById('quizFeedback').textContent=STATE.lang==='zh'?'請先完成第 1～6 步，再按上方紅色「指認犯人」完成第 7 步。':'Complete Steps 1–6 first, then press the red Identify Suspects button for Step 7.';return;}
+      if(!TRAINING.completed.has(7)){document.getElementById('quizFeedback').textContent=STATE.lang==='zh'?'請先按上方紅色「指認犯人」通過第 7 步，才能提交最終測驗。':'Press the red Identify Suspects button and pass Step 7 before submitting the final quiz.';return;}
+      if(['quiz1','quiz2','quiz3','quiz4'].some(id=>document.getElementById(id).value==='')){document.getElementById('quizFeedback').textContent=STATE.lang==='zh'?'四題都要作答才能提交。':'Answer all four questions before submitting.';return;}
       const correct={quiz1:'density',quiz2:'noise_total',quiz3:'unstable',quiz4:'geometry'};
       const wrong=Object.keys(correct).filter(id=>document.getElementById(id).value!==correct[id]);
       if(wrong.length){document.getElementById('quizStatus').textContent=STATE.lang==='zh'?`尚有 ${wrong.length} 題需要修正`:`${wrong.length} answer(s) to review`;document.getElementById('quizFeedback').textContent=STATE.lang==='zh'?'尚未全對，請重新檢查答案後再提交。':'Not all answers are correct. Review and submit again.';TRAINING.quizPassed=false;return;}
@@ -2544,7 +2588,7 @@
       if(metricEl) metricEl.textContent=pair?`#${pair.p.id} ↔ #${pair.q.id} | ΔX′=${Math.abs(pair.p.normX-pair.q.normX).toFixed(6)}；ΔY′=${Math.abs(pair.p.normY-pair.q.normY).toFixed(6)} | L1=|ΔX′|+|ΔY′|；L2=√(ΔX′²+ΔY′²)`:(STATE.lang==='zh'?'完成第 2 步後顯示兩種距離。':'Select a member to compare both metrics.');
       updateNearestNeighborExperiment();
       const da=document.getElementById('distanceAssistResult');
-      if(da) da.textContent=pair?(STATE.lang==='zh'?'請先手動填入四個座標差。填完後，系統才會代入平方、加總與開根號，顯示原始距離 d 與正規化距離 d′。':'Enter the four coordinate differences first. The helper will then calculate the squares, sum, and square roots.'):(STATE.lang==='zh'?'選取成員後顯示計算輔助。':'Select a member to show the calculation helper.');
+      if(da){ if(pair){const rdx=Math.abs(pair.p.rawX-pair.q.rawX),rdy=Math.abs(pair.p.rawY-pair.q.rawY),ndx=Math.abs(pair.p.normX-pair.q.normX),ndy=Math.abs(pair.p.normY-pair.q.normY);da.innerHTML=STATE.lang==='zh'?`正規化前：|ΔX|=${rdx.toFixed(2)}、|ΔY|=${rdy.toFixed(2)} → d=${Math.hypot(rdx,rdy).toFixed(2)}（X 佔距離平方的 ${(rdx*rdx/(rdx*rdx+rdy*rdy||1)*100).toFixed(1)}%）<br>正規化後：|ΔX′|=${ndx.toFixed(3)}、|ΔY′|=${ndy.toFixed(3)} → d′=${Math.hypot(ndx,ndy).toFixed(3)}（X′ 佔距離平方的 ${(ndx*ndx/(ndx*ndx+ndy*ndy||1)*100).toFixed(1)}%）`:`Before: |ΔX|=${rdx.toFixed(2)}, |ΔY|=${rdy.toFixed(2)} → d=${Math.hypot(rdx,rdy).toFixed(2)} (X is ${(rdx*rdx/(rdx*rdx+rdy*rdy||1)*100).toFixed(1)}% of squared distance)<br>After: |ΔX′|=${ndx.toFixed(3)}, |ΔY′|=${ndy.toFixed(3)} → d′=${Math.hypot(ndx,ndy).toFixed(3)} (X′ is ${(ndx*ndx/(ndx*ndx+ndy*ndy||1)*100).toFixed(1)}% of squared distance)`;}else{da.textContent=STATE.lang==='zh'?'選取成員後自動顯示計算結果。':'Select a member to see the automatic calculation.';}}
       const ma=document.getElementById('metricAssistResult');
       if(ma && pair){
         const dx=Math.abs(pair.p.normX-pair.q.normX), dy=Math.abs(pair.p.normY-pair.q.normY);
@@ -2559,11 +2603,17 @@
       if(rows && rows.children.length!==STATE.points.length) rows.innerHTML=STATE.points.map(p=>`<tr class="border-t border-slate-800"><td class="p-1 text-cyan-300">${p.id}</td><td class="p-1 text-right">${p.rawX.toFixed(2)}</td><td class="p-1 text-right">${p.rawY.toFixed(2)}</td></tr>`).join('');
       const normBtn=document.getElementById('btnToggleNorm');
       if(normBtn) normBtn.disabled=!STATE.useMinMax&&![1,2,3].every(n=>TRAINING.completed.has(n));
-      const note=document.getElementById('normalizeUnlockNote'); if(note) note.textContent=STATE.useMinMax?(STATE.lang==='zh'?'Normalize 已啟動！雙軸已轉換至 [0,1]。':'Normalize is ON. Both axes are mapped to [0,1].'):(STATE.lang==='zh'?'完成前三項手算任務後解鎖。':'Complete the first three calculation tasks to unlock.');
+      const note=document.getElementById('normalizeUnlockNote'); if(note) note.textContent=STATE.useMinMax?(STATE.lang==='zh'?'Normalize 已啟動！雙軸已轉換至 [0,1]。':'Normalize is ON. Both axes are mapped to [0,1].'):(STATE.lang==='zh'?'完成前三項任務後解鎖。':'Complete the first three calculation tasks to unlock.');
       const count=TRAINING.completed.size+(TRAINING.quizPassed?4:0), total=11;
       const progress=document.getElementById('labProgressText'), bar=document.getElementById('labProgressBar');
       if(progress) progress.textContent=`${count} / ${total}`; if(bar) bar.style.width=`${count/total*100}%`;
       if(typeof updateAttemptsUI==='function') updateAttemptsUI();
+      const quizUnlocked=[1,2,3,4,5,6,7].every(n=>TRAINING.completed.has(n));
+      ['quiz1','quiz2','quiz3','quiz4','labQuizSubmit'].forEach(id=>{const el=document.getElementById(id);if(el){el.disabled=!quizUnlocked;el.style.opacity=quizUnlocked?'':'0.45';el.style.cursor=quizUnlocked?'':'not-allowed';}});
+      if(!TRAINING.quizPassed) TRAINING.victoryShown=false;
+      const qLock=document.getElementById('quizFeedback');
+      if(qLock&&!quizUnlocked&&!TRAINING.quizPassed) qLock.textContent=STATE.lang==='zh'?'🔒 最終測驗鎖定中：請先完成第 1～6 步，再按上方紅色「指認犯人」通過第 7 步。':'🔒 Final quiz locked: finish Steps 1–6, then press the red Identify Suspects button to pass Step 7.';
+      else if(qLock&&quizUnlocked&&!TRAINING.quizPassed&&qLock.textContent.includes('🔒')) qLock.textContent=STATE.lang==='zh'?'第 7 步已通過，請作答四題後提交。':'Step 7 passed. Answer the four questions and submit.';
       const qStatus=document.getElementById('quizStatus');
       if(qStatus) qStatus.textContent=TRAINING.quizPassed?(STATE.lang==='zh'?'4 / 4 全對':'4 / 4 Correct'):(STATE.lang==='zh'?'尚未完成':'Not complete');
       const qFeedback=document.getElementById('quizFeedback');
@@ -2578,14 +2628,16 @@
       set('labIntro','依序完成每個步驟；每一步都必須通過驗證，最後四題全對才算真正過關。','Complete each verified step in order. All four final questions must also be correct to pass.');
       set('labProgressLabel','完成進度','Progress');
       set('rawDataCaption','資料座標清單｜點選地圖可讓柯南面向該成員','Coordinate List | Select a point on the map to turn Conan toward that member');
-      set('distanceInputCaption','手動計算｜同一對點的座標差絕對值 ΔX、ΔY','Manual calculation | Absolute coordinate differences for the same pair: |ΔX| and |ΔY|');
+      set('distDominantLabel','觀察題：沒有標準化時，這種尺度的資料，距離主要由哪個特徵決定？','Question: without normalization, which feature mostly decides the distance for data on these scales?');
+      (function(){const sel=document.getElementById('ansDistDominant');if(!sel)return;const t=en?['Select','X axis (distance, range 0–800)','Y axis (dwell time, range 0–55)','Both axes contribute about equally']:['請選擇','橫軸（移動距離，範圍 0~800）','縱軸（停留時間，範圍 0~55）','兩軸影響差不多'];Array.from(sel.options).forEach((o,j)=>o.textContent=t[j]);})();
+      set('distanceInputCaption','系統自動計算｜免手算：同一對點的座標差與距離','Automatic calculation | coordinate differences and distances for the same pair');
       set('rawDxLabel','原始 |ΔX|','Raw |ΔX|'); set('rawDyLabel','原始 |ΔY|','Raw |ΔY|');
       set('normDxLabel','Norm |ΔX′|','Normalized |ΔX′|'); set('normDyLabel','Norm |ΔY′|','Normalized |ΔY′|');
       set('rawIdHead','ID','ID'); set('rawXHead','X (m)','X (m)'); set('rawYHead','Y (min)','Y (min)');
       set('elbowAnswerLabel','你的手肘 ε 估計值','Your estimated elbow ε');
       set('metricOptPlaceholder','選擇正確敘述…','Choose the correct statement…');
       set('metricOptL1','L1 距離較大','L1 distance is greater'); set('metricOptL2','L2 距離較大','L2 distance is greater'); set('metricOptEqual','兩者相等','They are equal');
-      set('quizFeedback','完成第 1～7 步後即可提交最終測驗。','Complete Steps 1–7 to unlock the final quiz.');
+      set('quizFeedback','完成第 1～6 步並按紅色「指認犯人」通過第 7 步後，才可提交最終測驗。','Finish Steps 1–6, then pass Step 7 with the red Identify Suspects button to unlock the final quiz.');
       set('step7Feedback','尚未提交參數組合。','No parameter combination submitted yet.');
       set('ansNormXLabel','你的 X′（3 位小數）','Your X′ (3 decimal places)');
       set('ansNormYLabel','你的 Y′（3 位小數）','Your Y′ (3 decimal places)');
@@ -2604,7 +2656,7 @@
       set('finalQuizTitle','最終測驗｜四題全對才算過關','Final Quiz | All four answers required');
       const roundingNote=document.getElementById('normRoundingNote'); if(roundingNote) roundingNote.innerHTML=en?'<b>Answer rule:</b> Keep full precision during intermediate steps; round only the final X′ and Y′ answers to <b>3 decimal places</b>. Tolerance: ±0.001.':'<b>作答規則：</b>中間計算保留完整精度，只有最後答案四捨五入至小數點後 <b>3 位</b>；系統接受 ±0.001 的誤差。';
       const labels=en?[
-        ['01 | Find Min / Max','Find the minimum and maximum of both feature axes.'],['02 | Manually normalize one point','Click a member; Conan turns to that member. Calculate X′ and Y′; round the final answers to 3 decimal places (±0.001 accepted).'],['03 | Compare distances & nearest neighbors','Manually compare coordinate differences for the same pair; the helper calculates squares and square roots. Then observe whether the nearest neighbor changes when all candidates are compared from one fixed origin.'],['04 | Enable Normalize','Complete Steps 1–3 to unlock the Min-Max Normalize button on the right.'],['05 | Compare L1 / L2','Compare Manhattan and Euclidean distances for the same pair. Results are shown to 6 decimal places so small differences are not hidden by rounding.'],['06 | Identify the K-distance elbow','Estimate where the sorted curve changes from flat to steep. Enter your ε estimate; this task displays an acceptable range, since the elbow is approximate.'],['07 | Tune ε and MinPts to find Noise','After the elbow task, actually adjust ε or MinPts. Identify all 3 true Noise points while preserving 2 clusters.']
+        ['01 | Find Min / Max','Find the minimum and maximum of both feature axes.'],['02 | Manually normalize one point','Click a member; Conan turns to that member. Calculate X′ and Y′; round the final answers to 3 decimal places (±0.001 accepted).'],['03 | Compare distances & nearest neighbors','No hand calculation: the system finds the nearest neighbor and computes the coordinate differences and distances before and after normalization. Just read the result and answer one observation question; the panel below compares nearest neighbors before and after normalization.'],['04 | Enable Normalize','Complete Steps 1–3 to unlock the Min-Max Normalize button on the right.'],['05 | Compare L1 / L2','Compare Manhattan and Euclidean distances for the same pair. Results are shown to 6 decimal places so small differences are not hidden by rounding.'],['06 | Identify the K-distance elbow','Estimate where the sorted curve changes from flat to steep. Enter your ε estimate; this task displays an acceptable range, since the elbow is approximate.'],['07 | Tune ε and MinPts to find Noise','After the elbow task, actually adjust ε or MinPts. Identify all 3 true Noise points while preserving 2 clusters.']
       ]:[
         ['01｜找出 Min / Max','從目前資料點找出 X、Y 軸各自的最小值與最大值。'],['02｜手動計算正規化座標','點選地圖中的一位成員；柯南會轉向該成員。手算 X′、Y′，最後答案統一四捨五入至小數點後三位。'],['03｜比較距離與最近鄰變化','手算同一對點的座標差，平方與開根號由輔助器代算；再固定同一起點，比較所有候選點，觀察最近鄰是否改變。'],['04｜啟動 Normalize','先通過第 1～3 步，才可點擊右側的 Min-Max Normalize 按鍵。'],['05｜比較 L1 / L2','使用同一對點，比較曼哈頓距離與歐氏距離；系統結果顯示至小數點後 6 位，避免微小差異被四捨五入掩蓋。'],['06｜判斷 K-distance 手肘','觀察右側排序曲線，估計由平緩轉為陡升的位置，輸入 ε 估計值。本關會顯示可接受範圍，合理估計即可通過。'],['07｜自行調整 ε、MinPts，找出 Noise','完成手肘判斷後，必須實際移動 ε 或 MinPts 滑桿，再提交參數。目標：找出 3 個真實 Noise，並保留 2 個群組。']
       ];
@@ -2627,9 +2679,9 @@
       ['quiz1','quiz2','quiz3','quiz4'].forEach((id,i)=>{const el=document.getElementById(id);if(el)Array.from(el.options).forEach((o,j)=>{if(optionTexts[i][j])o.textContent=optionTexts[i][j];});});
       const staticMap = [
         ['btnToastClose','關閉','Close'],['labBtn1','驗證 Min / Max','Check Min / Max'],['labBtn2','驗證正規化座標','Check normalized coordinates'],
-        ['labBtn3','驗證距離計算','Check distance calculations'],['labBtn5','驗證 L1 / L2','Check L1 / L2'],['labBtn6','驗證手肘位置','Check elbow estimate'],
-        ['labBtn7','驗證我的 ε / MinPts 結果','Verify ε / MinPts result'],['labQuizSubmit','提交四題答案','Submit all four answers'],
-        ['btnVerifyText','指認犯人 (提交驗證)','Identify Suspects (Submit)']
+        ['labBtn3','驗證觀察題','Check observation'],['labBtn5','驗證 L1 / L2','Check L1 / L2'],['labBtn6','驗證手肘位置','Check elbow estimate'],
+        ['labBtn7','試算我的 ε / MinPts 結果（不計入通關）','Preview ε / MinPts result (does not count)'],['labQuizSubmit','提交四題答案','Submit all four answers'],
+        ['btnVerifyText','指認犯人 (第 7 步驗證)','Identify Suspects (Step 7)']
       ];
       staticMap.forEach(([id,zh,enText])=>set(id,zh,enText));
       const facing=document.getElementById('conanFacingMemberLabel');
@@ -2667,7 +2719,7 @@
     }
 
     function verifySolution() {
-      checkDBSCANTask();
+      checkDBSCANTask(true);
     }
 
     function showToast(type, text) {
